@@ -374,7 +374,7 @@ st.markdown(
 
 :root {
     --bg: #F2EAE1;
-    --surface: #D5E8F3;
+    --surface: #C6DAFB;
     --card: #D5E8F3;
     --card-hover: #C5DFEF;
     --chocolate: #594033;
@@ -383,7 +383,7 @@ st.markdown(
     --blue-dark: #79AFCF;
     --text: #493B34;
     --muted: #88786F;
-    --border: #4981A2;
+    --border: #456CAF;
 }
 
 /* =================================
@@ -467,7 +467,7 @@ p, label,
 }
 
 .accent-line {
-    height: 6px;
+    height: 3px;
     width: 64px;
     border-radius: 999px;
     background: var(--blue-dark);
@@ -549,7 +549,7 @@ li[role="option"]:hover {
 
 .stButton button {
     border-radius: 9px !important;
-    border: 1px solid var(--blue-dark) !important;
+    border: 3px solid var(--blue-dark) !important;
     color: var(--chocolate) !important;
     background: var(--blue) !important;
     font-family: 'DM Sans', sans-serif !important;
