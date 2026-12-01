@@ -569,7 +569,7 @@ li[role="option"]:hover {
 
 [data-testid="stMetric"] {
     background: var(--surface) !important;
-    border: 1px solid var(--border) !important;
+    border: 3px solid var(--border) !important;
     border-radius: 12px !important;
     padding: .85rem !important;
 }
@@ -589,7 +589,7 @@ li[role="option"]:hover {
 ================================= */
 
 hr {
-    border-color: var(--border) !important;
+    border-color: 3px solid var(--border) !important;
     opacity: 1;
 }
 
