@@ -365,13 +365,13 @@ def display_movie_cards(recommendations, score_column, score_label):
 
 st.markdown(
     """
-    <style /* CSS CONNECTION TEST */
+    <style>
+        
+/* CSS CONNECTION TEST */
 .hero-title {
     color: red !important;
     font-size: 4rem !important;
-}>
-        
-
+}
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
 
 /* =================================
