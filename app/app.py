@@ -456,15 +456,19 @@ p, label {
     font-family: 'DM Sans', sans-serif;
 }
 
-/* Movie cards */
+* Movie cards and bordered containers */
 [data-testid="stVerticalBlockBorderWrapper"] {
     background: #E8C9D1 !important;
-    border: 1px solid #D5AAB7;
+    border: 1px solid #D5AAB7 !important;
     border-radius: 12px;
 }
 
+[data-testid="stVerticalBlockBorderWrapper"] > div {
+    background: #E8C9D1 !important;
+}
+
 [data-testid="stVerticalBlockBorderWrapper"]:hover {
-    border-color: #761D3A;
+    border-color: #761D3A !important;
 }
 
 /* Search and selection fields */
