@@ -554,7 +554,7 @@ button, input, textarea,
 # ---------------------------------------------------------
 
 st.markdown(
-    '<div class="hero-title">🎬 CineMatch</div>',
+    '<div class="hero-title">🎬 ReelMind</div>',
     unsafe_allow_html=True
 )
 
@@ -731,7 +731,7 @@ else:
             unsafe_allow_html=True
         )
 
-        st.header("Welcome to CineMatch 👋")
+        st.header("Welcome to ReelMind 👋")
 
         st.markdown(
             '<div class="welcome-text">'
@@ -747,7 +747,7 @@ else:
         '<div class="section-kicker">Recommendation engines</div>',
         unsafe_allow_html=True
     )
-    st.header("How CineMatch works")
+    st.header("How ReelMind works")
 
     col1, col2, col3 = st.columns(3, gap="medium")
 
@@ -783,5 +783,6 @@ else:
 st.divider()
 
 st.caption(
-    "CineMatch · Built with Python, Streamlit, scikit-learn and MovieLens 32M"
+    "ReelMind is made with ♥️ by Kulinich Anastasiia"
+    "© 2026"
 )
