@@ -963,5 +963,10 @@ else:
 st.divider()
 
 st.caption(
-    "ReelMind was made with ♥️ by Kulinich Anastasiia © 2026"
+     """
+    <div style="text-align: center; color: #88786F;">
+        ReelMind was made with ♥️ by Kulinich Anastasiia © 2026
+    </div>
+    """,
+    unsafe_allow_html=True
 )
