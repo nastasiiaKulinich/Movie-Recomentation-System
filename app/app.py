@@ -374,7 +374,7 @@ st.markdown(
 
 :root {
     --bg: #F2EAE1;
-    --surface: #C5DFEF;
+    --surface: #D5E8F3;
     --card: #D5E8F3;
     --card-hover: #C5DFEF;
     --chocolate: #594033;
@@ -383,7 +383,7 @@ st.markdown(
     --blue-dark: #79AFCF;
     --text: #493B34;
     --muted: #88786F;
-    --border: #79AFCF;
+    --border: #4981A2;
 }
 
 /* =================================
@@ -467,7 +467,7 @@ p, label,
 }
 
 .accent-line {
-    height: 3px;
+    height: 6px;
     width: 64px;
     border-radius: 999px;
     background: var(--blue-dark);
@@ -490,13 +490,6 @@ p, label,
 [data-testid="stCaptionContainer"] {
     color: var(--muted) !important;
     font-family: 'DM Sans', sans-serif;
-}
-
-/* TEST — check container styling */
-[data-testid="stVerticalBlockBorderWrapper"] {
-    background: #FFFF00 !important;
-    border: 5px solid red !important;
-    border-radius: 20px !important;
 }
 
 /* =================================
