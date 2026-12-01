@@ -374,7 +374,7 @@ st.markdown(
 [data-testid="stAppViewContainer"],
 [data-testid="stHeader"],
 [data-testid="stMainBlockContainer"] {
-    background: #F1E5DC;
+    background: #ffe8e8;
     color: #30272B;
 }
 
@@ -398,7 +398,7 @@ h1, h2, h3, h4,
 
 /* Main headings */
 .hero-title {
-    color: #761D3A;
+    color: #710030;
     font-size: 3.2rem;
     font-weight: 800;
     letter-spacing: -0.04em;
@@ -407,14 +407,14 @@ h1, h2, h3, h4,
 }
 
 .hero-subtitle {
-    color: #706168;
+    color: #853F60;
     font-size: 1.05rem;
     margin-bottom: 1.5rem;
     font-family: 'DM Sans', sans-serif;
 }
 
 .section-kicker {
-    color: #761D3A;
+    color: #710030;
     font-size: .72rem;
     font-weight: 700;
     letter-spacing: .13em;
@@ -426,7 +426,7 @@ h1, h2, h3, h4,
     height: 3px;
     width: 64px;
     border-radius: 999px;
-    background: #761D3A;
+    background: #710030;
     margin: .5rem 0 1.6rem 0;
 }
 
@@ -443,7 +443,7 @@ p, label {
 }
 
 .movie-title {
-    color: #761D3A;
+    color: #710030;
     font-size: 1.15rem;
     font-weight: 700;
     line-height: 1.4;
@@ -468,7 +468,7 @@ p, label {
 }
 
 [data-testid="stVerticalBlockBorderWrapper"]:hover {
-    border-color: #761D3A !important;
+    border-color: #710030 !important;
 }
 
 /* Search and selection fields */
@@ -481,7 +481,7 @@ div[data-baseweb="select"] > div {
 }
 
 div[data-baseweb="select"] > div:hover {
-    border-color: #761D3A;
+    border-color: #710030;
 }
 
 div[data-baseweb="popover"] {
@@ -499,7 +499,7 @@ div[data-baseweb="popover"] {
 /* Buttons */
 .stButton button {
     border-radius: 8px;
-    border: 1px solid #761D3A;
+    border: 1px solid #710030;
     color: #761D3A;
     background: #FFFCF9;
     font-family: 'DM Sans', sans-serif;
@@ -508,9 +508,9 @@ div[data-baseweb="popover"] {
 }
 
 .stButton button:hover {
-    border-color: #761D3A;
+    border-color: #710030;
     color: #FFFFFF;
-    background: #761D3A;
+    background: #710030;
 }
 
 /* Metrics */
@@ -526,14 +526,14 @@ div[data-baseweb="popover"] {
 }
 
 [data-testid="stMetricValue"] {
-    color: #761D3A;
+    color: #710030;
     font-family: 'Playfair Display', serif;
     font-size: 1.3rem;
 }
 
 /* Dividers */
 hr {
-    border-color: #ffdede !important;
+    border-color: #D8C5BC !important;
     opacity: 1;
 }
 
