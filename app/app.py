@@ -509,7 +509,7 @@ div[data-baseweb="popover"] {
 
 .stButton button:hover {
     border-color: #710030;
-    color: #FFFFFF;
+    color: #FFB3D3;
     background: #710030;
 }
 
