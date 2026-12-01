@@ -5,6 +5,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import joblib
+import gdown
 from pathlib import Path
 from scipy.sparse import load_npz
 
@@ -19,6 +20,18 @@ st.set_page_config(
 
 # Find the project root directory
 PROJECT_DIR = Path(__file__).resolve().parent.parent
+
+# Download movies dataset from Google Drive if it is missing
+MOVIES_PATH = PROJECT_DIR / "data" / "processed" / "movies_content.csv"
+
+if not MOVIES_PATH.exists():
+    MOVIES_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    gdown.download(
+        id="1Vdiyx1p1blRDV5NWPM9RrLpws5uHDNIt",
+        output=str(MOVIES_PATH),
+        quiet=False
+    )
 
 
 # ---------------------------------------------------------
