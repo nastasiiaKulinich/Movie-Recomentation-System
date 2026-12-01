@@ -494,26 +494,11 @@ p, label,
     font-family: 'DM Sans', sans-serif;
 }
 
-/* =================================
-   CARDS AND CONTAINERS
-================================= */
-
+/* TEST — check container styling */
 [data-testid="stVerticalBlockBorderWrapper"] {
-    background: #FFFCF8 !important;
-    border: 1.5px solid #594033 !important;
-    border-radius: 16px !important;
-    overflow: hidden !important;
-}
-
-[data-testid="stVerticalBlockBorderWrapper"] > div {
-    background: #FFFCF8 !important;
-    border: none !important;
-    border-radius: 16px !important;
-}
-
-/* Hover effect */
-[data-testid="stVerticalBlockBorderWrapper"]:hover {
-    border-color: #765441 !important;
+    background: #FFFF00 !important;
+    border: 5px solid red !important;
+    border-radius: 20px !important;
 }
 
 /* =================================
