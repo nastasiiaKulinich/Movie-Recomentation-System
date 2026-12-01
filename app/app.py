@@ -367,15 +367,41 @@ st.markdown(
     """
     <style>
         
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
 
-/* Main application background */
+/* =================================
+   COLOR PALETTE — COCOA SKY
+================================= */
+
+:root {
+    --bg: #F2EAE1;
+    --surface: #FFFCF8;
+    --card: #D5E8F3;
+    --card-hover: #C5DFEF;
+    --chocolate: #594033;
+    --chocolate-accent: #765441;
+    --blue: #A8CDE3;
+    --blue-dark: #79AFCF;
+    --text: #493B34;
+    --muted: #88786F;
+    --border: #D8C9BC;
+}
+
+/* =================================
+   MAIN BACKGROUND
+================================= */
+
 .stApp,
 [data-testid="stAppViewContainer"],
-[data-testid="stHeader"],
+[data-testid="stMain"],
 [data-testid="stMainBlockContainer"] {
-    background: #ffe8e8;
-    color: #30272B;
+    background: var(--bg) !important;
+    color: var(--text) !important;
+}
+
+[data-testid="stHeader"] {
+    background: transparent !important;
 }
 
 .block-container {
@@ -384,8 +410,13 @@ st.markdown(
     padding-bottom: 3rem;
 }
 
-/* Typography */
-html, body, [class*="css"] {
+/* =================================
+   TYPOGRAPHY
+================================= */
+
+html,
+body,
+[class*="css"] {
     font-family: 'DM Sans', sans-serif;
 }
 
@@ -393,12 +424,21 @@ h1, h2, h3, h4,
 .hero-title,
 .movie-title {
     font-family: 'Playfair Display', serif !important;
-    color: #30272B;
+    color: var(--chocolate) !important;
 }
 
-/* Main headings */
+p, label,
+[data-testid="stMarkdownContainer"] {
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+}
+
+/* =================================
+   HERO SECTION
+================================= */
+
 .hero-title {
-    color: #710030;
+    color: var(--chocolate) !important;
     font-size: 3.2rem;
     font-weight: 800;
     letter-spacing: -0.04em;
@@ -407,14 +447,20 @@ h1, h2, h3, h4,
 }
 
 .hero-subtitle {
-    color: #853F60;
+    color: var(--chocolate-accent);
     font-size: 1.05rem;
     margin-bottom: 1.5rem;
     font-family: 'DM Sans', sans-serif;
 }
 
+.welcome-text {
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
+
 .section-kicker {
-    color: #710030;
+    color: var(--chocolate-accent);
     font-size: .72rem;
     font-weight: 700;
     letter-spacing: .13em;
@@ -426,24 +472,16 @@ h1, h2, h3, h4,
     height: 3px;
     width: 64px;
     border-radius: 999px;
-    background: #710030;
+    background: var(--blue-dark);
     margin: .5rem 0 1.6rem 0;
 }
 
-/* General text */
-p, label {
-    color: #30272B;
-    font-family: 'DM Sans', sans-serif;
-}
-
-.welcome-text {
-    color: #706168;
-    font-size: 1.05rem;
-    line-height: 1.7;
-}
+/* =================================
+   MOVIE TITLES AND CAPTIONS
+================================= */
 
 .movie-title {
-    color: #710030;
+    color: var(--chocolate-accent) !important;
     font-size: 1.15rem;
     font-weight: 700;
     line-height: 1.4;
@@ -452,97 +490,141 @@ p, label {
 }
 
 [data-testid="stCaptionContainer"] {
-    color: #817078;
+    color: var(--muted) !important;
     font-family: 'DM Sans', sans-serif;
 }
 
-* Movie cards and bordered containers */
+/* =================================
+   CARDS AND CONTAINERS
+================================= */
+
 [data-testid="stVerticalBlockBorderWrapper"] {
-    background: #FFB3D3 !important;
-    border: 1px solid #710030 !important;
-    border-radius: 12px;
+    background: var(--card) !important;
+    border: 1px solid #B9D4E4 !important;
+    border-radius: 14px !important;
 }
 
 [data-testid="stVerticalBlockBorderWrapper"] > div {
-    background: #2986cc !important;
+    background: transparent !important;
+    border-radius: 14px !important;
 }
 
 [data-testid="stVerticalBlockBorderWrapper"]:hover {
-    border-color: #710030 !important;
+    border-color: var(--blue-dark) !important;
 }
 
-/* Search and selection fields */
+/* =================================
+   SELECTBOX AND DROPDOWN
+================================= */
+
 div[data-baseweb="select"] > div {
-    background: #FFFCF9;
-    border: 1px solid #D8C5BC;
-    color: #30272B;
-    border-radius: 9px;
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+    border-radius: 9px !important;
     font-family: 'DM Sans', sans-serif;
 }
 
 div[data-baseweb="select"] > div:hover {
-    border-color: #710030;
+    border-color: var(--blue-dark) !important;
 }
 
-div[data-baseweb="popover"] {
-    background: #2986cc;
+div[data-baseweb="popover"],
+ul[data-baseweb="menu"] {
+    background: var(--surface) !important;
 }
 
-[data-testid="stNumberInput"] input {
-    background: #FFFCF9;
-    color: #30272B;
-    border: 1px solid #D8C5BC;
-    border-radius: 8px;
-    font-family: 'DM Sans', sans-serif;
+li[role="option"] {
+    background: var(--surface) !important;
+    color: var(--text) !important;
 }
 
-/* Buttons */
+li[role="option"]:hover {
+    background: var(--card) !important;
+}
+
+/* =================================
+   INPUT FIELDS
+================================= */
+
+[data-testid="stNumberInput"] input,
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 9px !important;
+    font-family: 'DM Sans', sans-serif !important;
+}
+
+[data-testid="stNumberInput"] input:focus,
+[data-testid="stTextInput"] input:focus,
+[data-testid="stTextArea"] textarea:focus {
+    border-color: var(--blue-dark) !important;
+    box-shadow: 0 0 0 1px var(--blue-dark) !important;
+}
+
+/* =================================
+   BUTTONS
+================================= */
+
 .stButton button {
-    border-radius: 8px;
-    border: 1px solid #710030;
-    color: #761D3A;
-    background: #f1c232;
-    font-family: 'DM Sans', sans-serif;
-    font-weight: 600;
+    border-radius: 9px !important;
+    border: 1px solid var(--blue-dark) !important;
+    color: var(--chocolate) !important;
+    background: var(--blue) !important;
+    font-family: 'DM Sans', sans-serif !important;
+    font-weight: 600 !important;
     transition: all .2s ease;
 }
 
 .stButton button:hover {
-    border-color: #710030;
-    color: #FFB3D3;
-    background: #710030;
+    border-color: var(--chocolate-accent) !important;
+    color: #FFFFFF !important;
+    background: var(--chocolate-accent) !important;
 }
 
-/* Metrics */
+/* =================================
+   METRICS
+================================= */
+
 [data-testid="stMetric"] {
-    background: #FFFCF9;
-    border: 1px solid #E2D1C9;
-    border-radius: 9px;
-    padding: .75rem;
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: .85rem !important;
 }
 
 [data-testid="stMetricLabel"] {
-    color: #817078;
+    color: var(--muted) !important;
 }
 
 [data-testid="stMetricValue"] {
-    color: #710030;
-    font-family: 'Playfair Display', serif;
+    color: var(--chocolate-accent) !important;
+    font-family: 'Playfair Display', serif !important;
     font-size: 1.3rem;
 }
 
-/* Dividers */
+/* =================================
+   DIVIDERS
+================================= */
+
 hr {
-    background: #FFB3D3 !important;
-    border-color: #710030 !important;
+    border-color: var(--border) !important;
     opacity: 1;
 }
 
-/* Inputs and buttons typography */
-button, input, textarea,
+/* =================================
+   GENERAL CONTROL TYPOGRAPHY
+================================= */
+
+button,
+input,
+textarea,
 [data-baseweb="select"] {
     font-family: 'DM Sans', sans-serif !important;
 }
+
 
     </style>
     """,
