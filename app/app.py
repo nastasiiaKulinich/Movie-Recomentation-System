@@ -52,6 +52,7 @@ if not MODEL_FILE.exists():
 
     MODELS_ARCHIVE.unlink()
 
+
 # ---------------------------------------------------------
 # Load movie metadata
 # ---------------------------------------------------------
@@ -85,6 +86,9 @@ def load_content_model():
     return vectorizer, matrix
 
 
+tfidf_vectorizer, tfidf_matrix = load_content_model()
+
+
 # ---------------------------------------------------------
 # Load also-rated model
 # ---------------------------------------------------------
@@ -110,6 +114,13 @@ def load_also_rated_model():
 
     return matrix, ids, index, counts
 
+
+(
+    movie_user_matrix_aw,
+    movie_ids_aw,
+    movie_to_index_aw,
+    movie_user_counts_aw
+) = load_also_rated_model()
 
 
 # ---------------------------------------------------------
@@ -152,6 +163,15 @@ def load_collaborative_model():
         factors
     )
 
+
+(
+    collaborative_svd,
+    user_to_index,
+    movie_to_index,
+    user_ids,
+    movie_ids,
+    user_factors
+) = load_collaborative_model()
 
 
 # ---------------------------------------------------------
@@ -425,21 +445,22 @@ selected_movie = st.selectbox(
 # Recommendation interface
 # ---------------------------------------------------------
 
-
-# ---------------------------------------------------------
-# Recommendation interface
-# ---------------------------------------------------------
-
 if selected_movie:
 
+    # Get the MovieLens ID of the selected movie
     selected_movie_id = movies_content.loc[
         movies_content["title"] == selected_movie,
         "movieId"
     ].iloc[0]
 
+    # Get information about the selected movie
     selected_movie_info = movies_content[
         movies_content["movieId"] == selected_movie_id
     ].iloc[0]
+
+    # -------------------------------------------------
+    # Selected movie
+    # -------------------------------------------------
 
     st.divider()
 
@@ -458,123 +479,94 @@ if selected_movie:
 
         st.caption(str(genres).replace("|", " · "))
 
+        st.write(
+            "Explore movies with similar content, movies rated by similar "
+            "users, and personalized recommendations."
+        )
+
+    # -------------------------------------------------
+    # Similar movies
+    # -------------------------------------------------
+
     st.divider()
 
-    st.subheader("Choose recommendation method")
+    st.markdown(
+        '<div class="section-kicker">Content-based recommendations</div>',
+        unsafe_allow_html=True
+    )
+    st.header("🍿 Movies You May Like")
+    st.caption("Based on movie genres and user-generated tags.")
 
-    recommendation_method = st.selectbox(
-        "Recommendation method",
-        [
-            "Similar Movies",
-            "People Also Rated",
-            "Personalized Recommendations"
-        ],
-        label_visibility="collapsed"
+    similar_movies = recommend_similar_movies(
+        selected_movie_id,
+        n=3
     )
 
-    # Keep only one recommendation model in memory at a time
-    if "previous_recommendation_method" not in st.session_state:
-        st.session_state.previous_recommendation_method = recommendation_method
+    display_movie_cards(
+        similar_movies,
+        "similarity",
+        "Similarity"
+    )
 
-    elif st.session_state.previous_recommendation_method != recommendation_method:
-        st.cache_resource.clear()
-        st.session_state.previous_recommendation_method = recommendation_method
+    # -------------------------------------------------
+    # Also rated
+    # -------------------------------------------------
 
-    # Content-Based recommendations
-    if recommendation_method == "Similar Movies":
+    st.divider()
 
-        st.markdown(
-            '<div class="section-kicker">Content-based recommendations</div>',
-            unsafe_allow_html=True
-        )
+    st.markdown(
+        '<div class="section-kicker">Community behavior</div>',
+        unsafe_allow_html=True
+    )
+    st.header("👥 People Also Rated")
+    st.caption(
+        "Movies frequently rated by users who also rated this movie."
+    )
 
-        st.header("🍿 Movies You May Like")
-        st.caption("Based on movie genres and user-generated tags.")
+    also_rated = recommend_also_rated(
+        selected_movie_id,
+        n=3
+    )
 
-        tfidf_vectorizer, tfidf_matrix = load_content_model()
+    display_movie_cards(
+        also_rated,
+        "also_rated_score",
+        "Affinity"
+    )
 
-        similar_movies = recommend_similar_movies(
-            selected_movie_id,
-            n=3
-        )
-
-        display_movie_cards(
-            similar_movies,
-            "similarity",
-            "Similarity"
-        )
-
-    # Also-Rated recommendations
-    elif recommendation_method == "People Also Rated":
-
-        st.markdown(
-            '<div class="section-kicker">Community behavior</div>',
-            unsafe_allow_html=True
-        )
-
-        st.header("👥 People Also Rated")
-        st.caption(
-            "Movies frequently rated by users who also rated this movie."
-        )
-
-        (
-            movie_user_matrix_aw,
-            movie_ids_aw,
-            movie_to_index_aw,
-            movie_user_counts_aw
-        ) = load_also_rated_model()
-
-        also_rated = recommend_also_rated(
-            selected_movie_id,
-            n=3
-        )
-
-        display_movie_cards(
-            also_rated,
-            "also_rated_score",
-            "Affinity"
-        )
-
+    # -------------------------------------------------
     # Personalized recommendations
-    elif recommendation_method == "Personalized Recommendations":
+    # -------------------------------------------------
 
-        st.markdown(
-            '<div class="section-kicker">Personalization</div>',
-            unsafe_allow_html=True
-        )
+    st.divider()
 
-        st.header("🧠 Recommended For You")
-        st.caption(
-            "Personalized recommendations based on learned user preferences."
-        )
+    st.markdown(
+        '<div class="section-kicker">Personalization</div>',
+        unsafe_allow_html=True
+    )
+    st.header("🧠 Recommended For You")
+    st.caption(
+        "Personalized recommendations based on learned user preferences."
+    )
 
-        (
-            collaborative_svd,
-            user_to_index,
-            movie_to_index,
-            user_ids,
-            movie_ids,
-            user_factors
-        ) = load_collaborative_model()
+    selected_user_id = st.number_input(
+        "MovieLens User ID",
+        min_value=int(user_ids.min()),
+        max_value=int(user_ids.max()),
+        value=100,
+        step=1
+    )
 
-        selected_user_id = st.number_input(
-            "MovieLens User ID",
-            min_value=int(user_ids.min()),
-            max_value=int(user_ids.max()),
-            value=100,
-            step=1
-        )
+    personalized = recommend_for_user(
+        selected_user_id,
+        n=3
+    )
 
-        personalized = recommend_for_user(
-            selected_user_id,
-            n=3
-        )
-
-        display_movie_cards(
-            personalized,
-            "recommendation_score",
-            "Recommendation score"
-        )
+    display_movie_cards(
+        personalized,
+        "recommendation_score",
+        "Recommendation score"
+    )
 
 
 else:
