@@ -650,7 +650,7 @@ li[role="option"]:hover {
 
 hr {
     border: 0 !important;
-    border-top: var(--border) !important;
+    border-top: 1px solid var(--border) !important;
     opacity: 1;
 }
 
