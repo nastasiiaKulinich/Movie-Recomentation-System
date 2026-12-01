@@ -607,7 +607,7 @@ li[role="option"]:hover {
 
 .stButton button {
     border-radius: 9px !important;
-    border: 3px solid var(--blue-dark) !important;
+    border: 2px solid var(--blue-dark) !important;
     color: var(--chocolate) !important;
     background: var(--blue) !important;
     font-family: 'DM Sans', sans-serif !important;
@@ -628,7 +628,7 @@ li[role="option"]:hover {
 
 [data-testid="stMetric"] {
     background: var(--surface) !important;
-    border: 3px solid var(--border) !important;
+    border:2px solid var(--border) !important;
     border-radius: 12px !important;
     padding: .85rem !important;
 }
@@ -650,7 +650,7 @@ li[role="option"]:hover {
 
 hr {
     border: 0 !important;
-    border-top: 3px solid var(--border) !important;
+    border-top: var(--border) !important;
     opacity: 1;
 }
 
@@ -700,12 +700,35 @@ st.markdown(
 # ---------------------------------------------------------
 
 movie_posters = [
-    "https://image.tmdb.org/t/p/w342/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
-    "https://image.tmdb.org/t/p/w342/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg",
-    "https://image.tmdb.org/t/p/w342/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg",
-    "https://image.tmdb.org/t/p/w342/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
-    "https://image.tmdb.org/t/p/w342/8UlWHLMpgZm9bx6QYh0NFoq67TZ.jpg",
-    "https://image.tmdb.org/t/p/w342/5KCVkau1HEl7ZzfPsKAPM0sMiKc.jpg",
+    # Avatar
+    "https://m.media-amazon.com/images/M/MV5BZDA0OGQxNTItMDZkMC00N2UyLTgzMzMtYTJmNjg3Nzk5MzRiXkEyXkFqcGdeQXVyMjUzOTY1NTc%40._V1_.jpg",
+
+    # Dune
+    "https://schicksalgemeinschaft.files.wordpress.com/2021/09/dune-part-one-poster.jpg",
+
+    # Interstellar
+    "https://cdn.mos.cms.futurecdn.net/xFQ8L37EP3ARaoFg8cQYCD.jpg",
+
+    # Guardians of the Galaxy
+    "https://images.squarespace-cdn.com/content/v1/571e7cc14c2f859b347c0167/1692714090768-2F0DBCXVMMJNODY75I07/GG.jpeg?format=1000w",
+
+    # The Batman
+    "https://resizing.flixster.com/HUwAlW1QAya1vlIePUDv3kdzhIE%3D/ems.cHJkLWVtcy1hc3NldHMvbW92aWVzLzc1OGFlMDI0LTE1ZTEtNDE4ZS04Y2RmLWNjYzcyOWQyZmMyNi5qcGc%3D",
+
+    # Blade Runner 2049
+    "https://assets.st-note.com/img/1651745682102-Z98CwJlmQn.jpg?fit=bounds&height=2000&quality=85&width=2000",
+
+    # The Martian
+    "https://velociraptor256.wordpress.com/wp-content/uploads/2015/10/martian-poster.jpg",
+
+    # Arrival
+    "https://www.impawards.com/2016/posters/arrival_ver12_xxlg.jpg",
+
+    # The Grand Budapest Hotel
+    "https://filmartgallery.com/cdn/shop/products/The-Grand-Budapest-Hotel-Vintage-Movie-Poster-Original_1024x1024.jpg?v=1771943018",
+
+    # Oppenheimer
+    "https://www.tbsnews.net/sites/default/files/styles/infograph/public/images/2022/07/23/oppenheimer.jpg",
 ]
 
 posters_html = "".join(
