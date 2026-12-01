@@ -701,7 +701,7 @@ st.markdown(
 
 movie_posters = [
     # Avatar
-    "https://m.media-amazon.com/images/M/MV5BZDA0OGQxNTItMDZkMC00N2UyLTgzMzMtYTJmNjg3Nzk5MzRiXkEyXkFqcGdeQXVyMjUzOTY1NTc%40._V1_.jpg",
+    "https://image.tmdb.org/t/p/w500/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg",
 
     # Dune
     "https://schicksalgemeinschaft.files.wordpress.com/2021/09/dune-part-one-poster.jpg",
@@ -722,7 +722,7 @@ movie_posters = [
     "https://velociraptor256.wordpress.com/wp-content/uploads/2015/10/martian-poster.jpg",
 
     # Arrival
-    "https://www.impawards.com/2016/posters/arrival_ver12_xxlg.jpg",
+    "https://image.tmdb.org/t/p/w500/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
 
     # The Grand Budapest Hotel
     "https://filmartgallery.com/cdn/shop/products/The-Grand-Budapest-Hotel-Vintage-Movie-Poster-Original_1024x1024.jpg?v=1771943018",
