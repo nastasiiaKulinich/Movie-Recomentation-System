@@ -1,3 +1,4 @@
+
 # Build a clean Streamlit movie recommendation application
 
 # Import the libraries needed by the application
@@ -11,7 +12,10 @@ from pathlib import Path
 from scipy.sparse import load_npz
 
 
+# ---------------------------------------------------------
 # Configure the Streamlit page
+# ---------------------------------------------------------
+
 st.set_page_config(
     page_title="CineMatch",
     page_icon="🎬",
@@ -19,10 +23,12 @@ st.set_page_config(
 )
 
 
-# Find the project root directory
+# ---------------------------------------------------------
+# Project paths and model downloads
+# ---------------------------------------------------------
+
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
-# Download movies dataset from Google Drive if it is missing
 MOVIES_PATH = PROJECT_DIR / "data" / "processed" / "movies_content.csv"
 
 if not MOVIES_PATH.exists():
@@ -34,7 +40,6 @@ if not MOVIES_PATH.exists():
         quiet=False
     )
 
-# Download and extract recommendation models if they are missing
 MODELS_PATH = PROJECT_DIR / "models"
 MODEL_FILE = MODELS_PATH / "tfidf_vectorizer.joblib"
 
@@ -59,7 +64,6 @@ if not MODEL_FILE.exists():
 
 @st.cache_data
 def load_movies():
-
     return pd.read_csv(
         PROJECT_DIR / "data" / "processed" / "movies_content.csv"
     )
@@ -331,7 +335,7 @@ def recommend_for_user(user_id, n=3):
 # ---------------------------------------------------------
 
 def display_movie_cards(recommendations, score_column, score_label):
-    # Display up to three recommendation cards in a clean three-column layout
+
     if recommendations.empty:
         st.info("No recommendations available.")
         return
@@ -340,22 +344,26 @@ def display_movie_cards(recommendations, score_column, score_label):
     columns = st.columns(3, gap="medium")
 
     for index, (_, row) in enumerate(recommendations.iterrows()):
+
         with columns[index]:
             with st.container(border=True):
-                
+
                 title = str(row["title"])
+
                 st.markdown(
                     f'<div class="movie-title">{title}</div>',
                     unsafe_allow_html=True
                 )
 
                 genres = row["genres_clean"]
+
                 if pd.isna(genres) or not genres:
                     genres = "Genre unavailable"
 
                 st.caption(str(genres).replace("|", " · "))
 
                 score = row[score_column]
+
                 st.metric(score_label, f"{score:.3f}")
 
 
@@ -366,7 +374,9 @@ def display_movie_cards(recommendations, score_column, score_label):
 st.markdown(
     """
     <style>
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
+
 
 /* =================================
    COLOR PALETTE — COCOA SKY
@@ -374,7 +384,7 @@ st.markdown(
 
 :root {
     --bg: #F2EAE1;
-    --surface: #C6DAFB;
+    --surface: #DEEAFF;
     --card: #D5E8F3;
     --card-hover: #C5DFEF;
     --chocolate: #594033;
@@ -383,8 +393,9 @@ st.markdown(
     --blue-dark: #79AFCF;
     --text: #493B34;
     --muted: #88786F;
-    --border: #456CAF;
+    --border: #335082;
 }
+
 
 /* =================================
    MAIN BACKGROUND
@@ -408,6 +419,7 @@ st.markdown(
     padding-bottom: 3rem;
 }
 
+
 /* =================================
    TYPOGRAPHY
 ================================= */
@@ -430,6 +442,7 @@ p, label,
     color: var(--text);
     font-family: 'DM Sans', sans-serif;
 }
+
 
 /* =================================
    HERO SECTION
@@ -474,6 +487,48 @@ p, label,
     margin: .5rem 0 1.6rem 0;
 }
 
+
+/* =================================
+   CINEMA FILM STRIP
+================================= */
+
+.film-strip {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    margin: 1.5rem 0 2rem 0;
+    padding: 12px 0;
+    background: #594033;
+    border-radius: 10px;
+    border-top: 5px solid #765441;
+    border-bottom: 5px solid #765441;
+}
+
+.film-strip-track {
+    display: flex;
+    width: max-content;
+    animation: film-scroll 45s linear infinite;
+}
+
+.film-strip-track img {
+    width: 115px;
+    height: 155px;
+    object-fit: cover;
+    border-radius: 5px;
+    margin: 0 7px;
+    flex-shrink: 0;
+}
+
+@keyframes film-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+
 /* =================================
    MOVIE TITLES AND CAPTIONS
 ================================= */
@@ -491,6 +546,7 @@ p, label,
     color: var(--muted) !important;
     font-family: 'DM Sans', sans-serif;
 }
+
 
 /* =================================
    SELECTBOX AND DROPDOWN
@@ -522,6 +578,7 @@ li[role="option"]:hover {
     background: var(--card) !important;
 }
 
+
 /* =================================
    INPUT FIELDS
 ================================= */
@@ -543,6 +600,7 @@ li[role="option"]:hover {
     box-shadow: 0 0 0 1px var(--blue-dark) !important;
 }
 
+
 /* =================================
    BUTTONS
 ================================= */
@@ -562,6 +620,7 @@ li[role="option"]:hover {
     color: #FFFFFF !important;
     background: var(--chocolate-accent) !important;
 }
+
 
 /* =================================
    METRICS
@@ -584,14 +643,17 @@ li[role="option"]:hover {
     font-size: 1.3rem;
 }
 
+
 /* =================================
    DIVIDERS
 ================================= */
 
 hr {
-    border-color: 3px solid var(--border) !important;
+    border: 0 !important;
+    border-top: 3px solid var(--border) !important;
     opacity: 1;
 }
+
 
 /* =================================
    GENERAL CONTROL TYPOGRAPHY
@@ -603,7 +665,6 @@ textarea,
 [data-baseweb="select"] {
     font-family: 'DM Sans', sans-serif !important;
 }
-
 
     </style>
     """,
@@ -628,7 +689,40 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.markdown('<div class="accent-line"></div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="accent-line"></div>',
+    unsafe_allow_html=True
+)
+
+
+# ---------------------------------------------------------
+# Decorative movie poster strip
+# ---------------------------------------------------------
+
+movie_posters = [
+    "https://image.tmdb.org/t/p/w342/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+    "https://image.tmdb.org/t/p/w342/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg",
+    "https://image.tmdb.org/t/p/w342/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg",
+    "https://image.tmdb.org/t/p/w342/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+    "https://image.tmdb.org/t/p/w342/8UlWHLMpgZm9bx6QYh0NFoq67TZ.jpg",
+    "https://image.tmdb.org/t/p/w342/5KCVkau1HEl7ZzfPsKAPM0sMiKc.jpg",
+]
+
+posters_html = "".join(
+    f'<img src="{poster}" alt="Movie poster">'
+    for poster in movie_posters * 2
+)
+
+st.markdown(
+    f"""
+    <div class="film-strip">
+        <div class="film-strip-track">
+            {posters_html}
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 
 
 # ---------------------------------------------------------
@@ -657,24 +751,22 @@ selected_movie = st.selectbox(
 
 if selected_movie:
 
-    # Get the MovieLens ID of the selected movie
     selected_movie_id = movies_content.loc[
         movies_content["title"] == selected_movie,
         "movieId"
     ].iloc[0]
 
-    # Get information about the selected movie
     selected_movie_info = movies_content[
         movies_content["movieId"] == selected_movie_id
     ].iloc[0]
 
-    # -------------------------------------------------
+
     # Selected movie
-    # -------------------------------------------------
 
     st.divider()
 
     with st.container(border=True):
+
         st.markdown(
             '<div class="section-kicker">Selected movie</div>',
             unsafe_allow_html=True
@@ -694,9 +786,8 @@ if selected_movie:
             "users, and personalized recommendations."
         )
 
-    # -------------------------------------------------
+
     # Similar movies
-    # -------------------------------------------------
 
     st.divider()
 
@@ -704,6 +795,7 @@ if selected_movie:
         '<div class="section-kicker">Content-based recommendations</div>',
         unsafe_allow_html=True
     )
+
     st.header("🍿 Movies You May Like")
     st.caption("Based on movie genres and user-generated tags.")
 
@@ -718,9 +810,8 @@ if selected_movie:
         "Similarity"
     )
 
-    # -------------------------------------------------
+
     # Also rated
-    # -------------------------------------------------
 
     st.divider()
 
@@ -728,7 +819,9 @@ if selected_movie:
         '<div class="section-kicker">Community behavior</div>',
         unsafe_allow_html=True
     )
+
     st.header("👥 People Also Rated")
+
     st.caption(
         "Movies frequently rated by users who also rated this movie."
     )
@@ -744,9 +837,8 @@ if selected_movie:
         "Affinity"
     )
 
-    # -------------------------------------------------
+
     # Personalized recommendations
-    # -------------------------------------------------
 
     st.divider()
 
@@ -754,7 +846,9 @@ if selected_movie:
         '<div class="section-kicker">Personalization</div>',
         unsafe_allow_html=True
     )
+
     st.header("🧠 Recommended For You")
+
     st.caption(
         "Personalized recommendations based on learned user preferences."
     )
@@ -781,13 +875,12 @@ if selected_movie:
 
 else:
 
-    # -------------------------------------------------
     # Welcome section
-    # -------------------------------------------------
 
     st.divider()
 
     with st.container(border=True):
+
         st.markdown(
             '<div class="section-kicker">Welcome</div>',
             unsafe_allow_html=True
@@ -803,12 +896,14 @@ else:
             unsafe_allow_html=True
         )
 
+
     st.divider()
 
     st.markdown(
         '<div class="section-kicker">Recommendation engines</div>',
         unsafe_allow_html=True
     )
+
     st.header("How ReelMind works")
 
     col1, col2, col3 = st.columns(3, gap="medium")
@@ -845,6 +940,5 @@ else:
 st.divider()
 
 st.caption(
-    "ReelMind was made with ♥️ by Kulinich Anastasiia"
-    "© 2026"
+    "ReelMind was made with ♥️ by Kulinich Anastasiia © 2026"
 )
