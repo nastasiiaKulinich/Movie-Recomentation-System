@@ -366,151 +366,179 @@ def display_movie_cards(recommendations, score_column, score_label):
 st.markdown(
     """
     <style>
-        /* Main application background */
-        .stApp {
-            background: #F7F5F2;
-            color: #29252A;
-        }
+        
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
 
-        [data-testid="stAppViewContainer"],
-        [data-testid="stHeader"],
-        [data-testid="stMainBlockContainer"] {
-            background: #F7F5F2;
-        }
+/* Main application background */
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stHeader"],
+[data-testid="stMainBlockContainer"] {
+    background: #F1E5DC;
+    color: #30272B;
+}
 
-        .block-container {
-            max-width: 1250px;
-            padding-top: 2.5rem;
-            padding-bottom: 3rem;
-        }
+.block-container {
+    max-width: 1250px;
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+}
 
-        /* Main headings */
-        .hero-title {
-            color: #782641;
-            font-size: 3.2rem;
-            font-weight: 800;
-            letter-spacing: -0.04em;
-            line-height: 1.1;
-            margin-bottom: .4rem;
-        }
+/* Typography */
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
 
-        .hero-subtitle {
-            color: #706970;
-            font-size: 1.05rem;
-            margin-bottom: 1.5rem;
-        }
+h1, h2, h3, h4,
+.hero-title,
+.movie-title {
+    font-family: 'Playfair Display', serif !important;
+    color: #30272B;
+}
 
-        .section-kicker {
-            color: #782641;
-            font-size: .72rem;
-            font-weight: 750;
-            letter-spacing: .13em;
-            text-transform: uppercase;
-            margin-bottom: .2rem;
-        }
+/* Main headings */
+.hero-title {
+    color: #761D3A;
+    font-size: 3.2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    margin-bottom: .4rem;
+}
 
-        .accent-line {
-            height: 3px;
-            width: 64px;
-            border-radius: 999px;
-            background: #782641;
-            margin: .5rem 0 1.6rem 0;
-        }
+.hero-subtitle {
+    color: #706168;
+    font-size: 1.05rem;
+    margin-bottom: 1.5rem;
+    font-family: 'DM Sans', sans-serif;
+}
 
-        /* Text */
-        h1, h2, h3, h4, p, label {
-            color: #29252A;
-        }
+.section-kicker {
+    color: #761D3A;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    margin-bottom: .2rem;
+}
 
-        .welcome-text {
-            color: #706970;
-            font-size: 1.05rem;
-            line-height: 1.7;
-        }
+.accent-line {
+    height: 3px;
+    width: 64px;
+    border-radius: 999px;
+    background: #761D3A;
+    margin: .5rem 0 1.6rem 0;
+}
 
-        .movie-title {
-            color: #29252A;
-            font-size: 1.05rem;
-            font-weight: 700;
-            line-height: 1.4;
-            min-height: 2.75rem;
-            margin: .15rem 0 .55rem 0;
-        }
+/* General text */
+p, label {
+    color: #30272B;
+    font-family: 'DM Sans', sans-serif;
+}
 
-        [data-testid="stCaptionContainer"] {
-            color: #817980;
-        }
+.welcome-text {
+    color: #706168;
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
 
-        /* Cards */
-        [data-testid="stVerticalBlockBorderWrapper"] {
-            background: #FFFFFF;
-            border: 1px solid #E7E1DE;
-            border-radius: 12px;
-        }
+.movie-title {
+    color: #761D3A;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.4;
+    min-height: 2.75rem;
+    margin: .15rem 0 .55rem 0;
+}
 
-        [data-testid="stVerticalBlockBorderWrapper"]:hover {
-            border-color: #B16B7E;
-        }
+[data-testid="stCaptionContainer"] {
+    color: #817078;
+    font-family: 'DM Sans', sans-serif;
+}
 
-        /* Search and selection fields */
-        div[data-baseweb="select"] > div {
-            background: #FFFFFF;
-            border: 1px solid #DED8D3;
-            color: #29252A;
-            border-radius: 9px;
-        }
+/* Movie cards */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #FFFCF9;
+    border: 1px solid #E2D1C9;
+    border-radius: 12px;
+}
 
-        div[data-baseweb="select"] > div:hover {
-            border-color: #782641;
-        }
+[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    border-color: #B16B7E;
+}
 
-        div[data-baseweb="popover"] {
-            background: #FFFFFF;
-        }
+/* Search and selection fields */
+div[data-baseweb="select"] > div {
+    background: #FFFCF9;
+    border: 1px solid #D8C5BC;
+    color: #30272B;
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+}
 
-        [data-testid="stNumberInput"] input {
-            background: #FFFFFF;
-            color: #29252A;
-            border: 1px solid #DED8D3;
-            border-radius: 8px;
-        }
+div[data-baseweb="select"] > div:hover {
+    border-color: #761D3A;
+}
 
-        /* Buttons */
-        .stButton button {
-            border-radius: 8px;
-            border: 1px solid #782641;
-            color: #782641;
-            background: #FFFFFF;
-        }
+div[data-baseweb="popover"] {
+    background: #FFFCF9;
+}
 
-        .stButton button:hover {
-            border-color: #782641;
-            color: #FFFFFF;
-            background: #782641;
-        }
+[data-testid="stNumberInput"] input {
+    background: #FFFCF9;
+    color: #30272B;
+    border: 1px solid #D8C5BC;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+}
 
-        /* Metrics */
-        [data-testid="stMetric"] {
-            background: #FFFFFF;
-            border: 1px solid #E7E1DE;
-            border-radius: 9px;
-            padding: .75rem;
-        }
+/* Buttons */
+.stButton button {
+    border-radius: 8px;
+    border: 1px solid #761D3A;
+    color: #761D3A;
+    background: #FFFCF9;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    transition: all .2s ease;
+}
 
-        [data-testid="stMetricLabel"] {
-            color: #817980;
-        }
+.stButton button:hover {
+    border-color: #761D3A;
+    color: #FFFFFF;
+    background: #761D3A;
+}
 
-        [data-testid="stMetricValue"] {
-            color: #782641;
-            font-size: 1.2rem;
-        }
+/* Metrics */
+[data-testid="stMetric"] {
+    background: #FFFCF9;
+    border: 1px solid #E2D1C9;
+    border-radius: 9px;
+    padding: .75rem;
+}
 
-        /* Dividers */
-        hr {
-            border-color: #E7E1DE !important;
-            opacity: 1;
-        }
+[data-testid="stMetricLabel"] {
+    color: #817078;
+}
+
+[data-testid="stMetricValue"] {
+    color: #761D3A;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+}
+
+/* Dividers */
+hr {
+    border-color: #D8C5BC !important;
+    opacity: 1;
+}
+
+/* Inputs and buttons typography */
+button, input, textarea,
+[data-baseweb="select"] {
+    font-family: 'DM Sans', sans-serif !important;
+}
+
     </style>
     """,
     unsafe_allow_html=True
