@@ -533,7 +533,8 @@ div[data-baseweb="popover"] {
 
 /* Dividers */
 hr {
-    border-color: #D8C5BC !important;
+    background: #FFB3D3 !important;
+    border-color: #710030 !important;
     opacity: 1;
 }
 
