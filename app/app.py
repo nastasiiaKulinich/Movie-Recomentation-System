@@ -533,7 +533,7 @@ div[data-baseweb="popover"] {
 
 /* Dividers */
 hr {
-    border-color: #D8C5BC !important;
+    border-color: #ffdede !important;
     opacity: 1;
 }
 
@@ -783,6 +783,6 @@ else:
 st.divider()
 
 st.caption(
-    "ReelMind is made with ♥️ by Kulinich Anastasiia"
+    "ReelMind was made with ♥️ by Kulinich Anastasiia"
     "© 2026"
 )
