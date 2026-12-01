@@ -458,13 +458,13 @@ p, label {
 
 /* Movie cards */
 [data-testid="stVerticalBlockBorderWrapper"] {
-    background: #FFFCF9;
-    border: 1px solid #E2D1C9;
+    background: #E8C9D1 !important;
+    border: 1px solid #D5AAB7;
     border-radius: 12px;
 }
 
 [data-testid="stVerticalBlockBorderWrapper"]:hover {
-    border-color: #B16B7E;
+    border-color: #761D3A;
 }
 
 /* Search and selection fields */
@@ -537,14 +537,6 @@ hr {
 button, input, textarea,
 [data-baseweb="select"] {
     font-family: 'DM Sans', sans-serif !important;
-}
-
-/* Selected movie card */
-.selected-movie-card {
-    background: #E8C9D1 !important;
-    border: 1px solid #D5AAB7;
-    border-radius: 12px;
-    padding: 1.3rem;
 }
 
     </style>
