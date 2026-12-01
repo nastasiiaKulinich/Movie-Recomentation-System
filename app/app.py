@@ -464,7 +464,7 @@ p, label {
 }
 
 [data-testid="stVerticalBlockBorderWrapper"] > div {
-    background: #E8C9D1 !important;
+    background: #2986cc !important;
 }
 
 [data-testid="stVerticalBlockBorderWrapper"]:hover {
@@ -489,7 +489,7 @@ div[data-baseweb="popover"] {
 }
 
 [data-testid="stNumberInput"] input {
-    background: #8fce00;
+    background: #FFFCF9;
     color: #30272B;
     border: 1px solid #D8C5BC;
     border-radius: 8px;
