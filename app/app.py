@@ -6,6 +6,7 @@ import pandas as pd
 import numpy as np
 import joblib
 import gdown
+import zipfile
 from pathlib import Path
 from scipy.sparse import load_npz
 
@@ -33,6 +34,23 @@ if not MOVIES_PATH.exists():
         quiet=False
     )
 
+# Download and extract recommendation models if they are missing
+MODELS_PATH = PROJECT_DIR / "models"
+MODEL_FILE = MODELS_PATH / "tfidf_vectorizer.joblib"
+
+if not MODEL_FILE.exists():
+    MODELS_ARCHIVE = PROJECT_DIR / "models.zip"
+
+    gdown.download(
+        id="1veQWMmwXtkX8HSPDsK7dLap1TKQ72IvB",
+        output=str(MODELS_ARCHIVE),
+        quiet=False
+    )
+
+    with zipfile.ZipFile(MODELS_ARCHIVE, "r") as zip_ref:
+        zip_ref.extractall(PROJECT_DIR)
+
+    MODELS_ARCHIVE.unlink()
 
 # ---------------------------------------------------------
 # Load movie metadata
