@@ -366,35 +366,151 @@ def display_movie_cards(recommendations, score_column, score_label):
 st.markdown(
     """
     <style>
-        .stApp { background: #050505; color: #f5f5f5; }
-        [data-testid="stAppViewContainer"] { background: #050505; }
-        [data-testid="stHeader"] { background: #050505; }
-        [data-testid="stMainBlockContainer"] { background: #050505; }
-        .block-container { max-width: 1250px; padding-top: 2rem; padding-bottom: 2.5rem; }
+        /* Main application background */
+        .stApp {
+            background: #F7F5F2;
+            color: #29252A;
+        }
 
-        .hero-title { color: #E50914; font-size: 3.2rem; font-weight: 900; letter-spacing: -0.05em; line-height: 1; margin-bottom: .35rem; }
-        .hero-subtitle { color: #b3b3b3; font-size: 1.05rem; margin-bottom: 1.3rem; }
-        .movie-title { color: #fff; font-size: 1.05rem; font-weight: 750; line-height: 1.3; min-height: 2.75rem; margin: .15rem 0 .55rem 0; }
-        .section-kicker { color: #E50914; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .1rem; }
-        .welcome-text { color: #c7c7c7; font-size: 1.05rem; line-height: 1.65; }
-        .accent-line { height: 4px; width: 76px; border-radius: 999px; background: #E50914; margin: .4rem 0 1.5rem 0; }
+        [data-testid="stAppViewContainer"],
+        [data-testid="stHeader"],
+        [data-testid="stMainBlockContainer"] {
+            background: #F7F5F2;
+        }
 
-        [data-testid="stVerticalBlockBorderWrapper"] { background: #111111; border: 1px solid #292929; border-radius: 12px; }
-        [data-testid="stVerticalBlockBorderWrapper"]:hover { border-color: #E50914; }
+        .block-container {
+            max-width: 1250px;
+            padding-top: 2.5rem;
+            padding-bottom: 3rem;
+        }
 
-        h1, h2, h3, h4, p, label { color: #f5f5f5; }
-        [data-testid="stCaptionContainer"] { color: #a7a7a7; }
+        /* Main headings */
+        .hero-title {
+            color: #782641;
+            font-size: 3.2rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.1;
+            margin-bottom: .4rem;
+        }
 
-        div[data-baseweb="select"] > div { background: #181818; border: 1px solid #444; color: #fff; border-radius: 8px; }
-        div[data-baseweb="select"] > div:hover { border-color: #E50914; }
-        div[data-baseweb="popover"] { background: #181818; }
-        [data-testid="stNumberInput"] input { background: #181818; color: #fff; border: 1px solid #444; }
+        .hero-subtitle {
+            color: #706970;
+            font-size: 1.05rem;
+            margin-bottom: 1.5rem;
+        }
 
-        [data-testid="stMetric"] { background: #181818; border-radius: 8px; padding: .65rem; }
-        [data-testid="stMetricLabel"] { color: #a7a7a7; }
-        [data-testid="stMetricValue"] { color: #fff; font-size: 1.2rem; }
+        .section-kicker {
+            color: #782641;
+            font-size: .72rem;
+            font-weight: 750;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+            margin-bottom: .2rem;
+        }
 
-        hr { border-color: #292929 !important; opacity: 1; }
+        .accent-line {
+            height: 3px;
+            width: 64px;
+            border-radius: 999px;
+            background: #782641;
+            margin: .5rem 0 1.6rem 0;
+        }
+
+        /* Text */
+        h1, h2, h3, h4, p, label {
+            color: #29252A;
+        }
+
+        .welcome-text {
+            color: #706970;
+            font-size: 1.05rem;
+            line-height: 1.7;
+        }
+
+        .movie-title {
+            color: #29252A;
+            font-size: 1.05rem;
+            font-weight: 700;
+            line-height: 1.4;
+            min-height: 2.75rem;
+            margin: .15rem 0 .55rem 0;
+        }
+
+        [data-testid="stCaptionContainer"] {
+            color: #817980;
+        }
+
+        /* Cards */
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background: #FFFFFF;
+            border: 1px solid #E7E1DE;
+            border-radius: 12px;
+        }
+
+        [data-testid="stVerticalBlockBorderWrapper"]:hover {
+            border-color: #B16B7E;
+        }
+
+        /* Search and selection fields */
+        div[data-baseweb="select"] > div {
+            background: #FFFFFF;
+            border: 1px solid #DED8D3;
+            color: #29252A;
+            border-radius: 9px;
+        }
+
+        div[data-baseweb="select"] > div:hover {
+            border-color: #782641;
+        }
+
+        div[data-baseweb="popover"] {
+            background: #FFFFFF;
+        }
+
+        [data-testid="stNumberInput"] input {
+            background: #FFFFFF;
+            color: #29252A;
+            border: 1px solid #DED8D3;
+            border-radius: 8px;
+        }
+
+        /* Buttons */
+        .stButton button {
+            border-radius: 8px;
+            border: 1px solid #782641;
+            color: #782641;
+            background: #FFFFFF;
+        }
+
+        .stButton button:hover {
+            border-color: #782641;
+            color: #FFFFFF;
+            background: #782641;
+        }
+
+        /* Metrics */
+        [data-testid="stMetric"] {
+            background: #FFFFFF;
+            border: 1px solid #E7E1DE;
+            border-radius: 9px;
+            padding: .75rem;
+        }
+
+        [data-testid="stMetricLabel"] {
+            color: #817980;
+        }
+
+        [data-testid="stMetricValue"] {
+            color: #782641;
+            font-size: 1.2rem;
+        }
+
+        /* Dividers */
+        hr {
+            border-color: #E7E1DE !important;
+            opacity: 1;
+        }
     </style>
     """,
     unsafe_allow_html=True
