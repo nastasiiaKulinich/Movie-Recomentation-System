@@ -539,6 +539,14 @@ button, input, textarea,
     font-family: 'DM Sans', sans-serif !important;
 }
 
+/* Selected movie card */
+.selected-movie-card {
+    background: #E8C9D1 !important;
+    border: 1px solid #D5AAB7;
+    border-radius: 12px;
+    padding: 1.3rem;
+}
+
     </style>
     """,
     unsafe_allow_html=True
