@@ -485,11 +485,11 @@ div[data-baseweb="select"] > div:hover {
 }
 
 div[data-baseweb="popover"] {
-    background: #FFFCF9;
+    background: #2986cc;
 }
 
 [data-testid="stNumberInput"] input {
-    background: #FFFCF9;
+    background: #8fce00;
     color: #30272B;
     border: 1px solid #D8C5BC;
     border-radius: 8px;
@@ -501,7 +501,7 @@ div[data-baseweb="popover"] {
     border-radius: 8px;
     border: 1px solid #710030;
     color: #761D3A;
-    background: #FFFCF9;
+    background: #f1c232;
     font-family: 'DM Sans', sans-serif;
     font-weight: 600;
     transition: all .2s ease;
