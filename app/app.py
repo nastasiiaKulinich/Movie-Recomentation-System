@@ -458,8 +458,8 @@ p, label {
 
 * Movie cards and bordered containers */
 [data-testid="stVerticalBlockBorderWrapper"] {
-    background: #E8C9D1 !important;
-    border: 1px solid #D5AAB7 !important;
+    background: #FFB3D3 !important;
+    border: 1px solid #710030 !important;
     border-radius: 12px;
 }
 
