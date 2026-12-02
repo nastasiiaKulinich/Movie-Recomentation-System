@@ -1,7 +1,8 @@
-
 # Build a clean Streamlit movie recommendation application
 
 # Import the libraries needed by the application
+import re
+import requests
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -331,6 +332,60 @@ def recommend_for_user(user_id, n=3):
 
 
 # ---------------------------------------------------------
+# Poster loader (OMDb)
+# ---------------------------------------------------------
+
+# >>> ВСТАВТЕ СВІЙ КЛЮЧ OMDb МІЖ ЛАПКАМИ <<<
+OMDB_API_KEY = "5f8668f1"
+
+
+@st.cache_data(show_spinner=False, ttl=60 * 60 * 24 * 7)
+def get_poster_url(title):
+
+    # MovieLens title format: "Matrix, The (1999)"
+    year_match = re.search(r"\((\d{4})\)\s*$", title)
+    year = year_match.group(1) if year_match else None
+
+    clean_title = re.sub(r"\s*\((\d{4})\)\s*$", "", title)
+    clean_title = re.sub(r"\s*\(.*?\)", "", clean_title)
+
+    article_match = re.match(r"^(.*), (The|A|An)$", clean_title)
+    if article_match:
+        clean_title = f"{article_match.group(2)} {article_match.group(1)}"
+
+    params = {"apikey": OMDB_API_KEY, "t": clean_title}
+    if year:
+        params["y"] = year
+
+    try:
+        data = requests.get(
+            "https://www.omdbapi.com/",
+            params=params,
+            timeout=5
+        ).json()
+
+        poster = data.get("Poster")
+        if poster and poster != "N/A":
+            return poster
+    except Exception:
+        pass
+
+    return None
+
+
+def show_poster(title):
+    poster_url = get_poster_url(title)
+
+    if poster_url:
+        st.image(poster_url, use_container_width=True)
+    else:
+        st.markdown(
+            '<div class="poster-placeholder">🎬<br>Poster unavailable</div>',
+            unsafe_allow_html=True
+        )
+
+
+# ---------------------------------------------------------
 # Display recommendation cards
 # ---------------------------------------------------------
 
@@ -349,6 +404,8 @@ def display_movie_cards(recommendations, score_column, score_label):
             with st.container(border=True):
 
                 title = str(row["title"])
+
+                show_poster(title)
 
                 st.markdown(
                     f'<div class="movie-title">{title}</div>',
@@ -645,6 +702,28 @@ li[role="option"]:hover {
 
 
 /* =================================
+   POSTERS
+================================= */
+
+[data-testid="stImage"] img {
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(89, 64, 51, 0.25);
+    margin-bottom: .6rem;
+}
+
+.poster-placeholder {
+    background: var(--card);
+    border: 2px dashed var(--blue-dark);
+    border-radius: 10px;
+    color: var(--muted);
+    text-align: center;
+    padding: 4rem 1rem;
+    margin-bottom: .6rem;
+    font-size: 1rem;
+}
+
+
+/* =================================
    DIVIDERS
 ================================= */
 
@@ -790,24 +869,30 @@ if selected_movie:
 
     with st.container(border=True):
 
-        st.markdown(
-            '<div class="section-kicker">Selected movie</div>',
-            unsafe_allow_html=True
-        )
+        poster_col, info_col = st.columns([1, 3], gap="large")
 
-        st.header(selected_movie_info["title"])
+        with poster_col:
+            show_poster(selected_movie_info["title"])
 
-        genres = selected_movie_info["genres_clean"]
+        with info_col:
+            st.markdown(
+                '<div class="section-kicker">Selected movie</div>',
+                unsafe_allow_html=True
+            )
 
-        if pd.isna(genres) or not genres:
-            genres = "Genre unavailable"
+            st.header(selected_movie_info["title"])
 
-        st.caption(str(genres).replace("|", " · "))
+            genres = selected_movie_info["genres_clean"]
 
-        st.write(
-            "Explore movies with similar content, movies rated by similar "
-            "users, and personalized recommendations."
-        )
+            if pd.isna(genres) or not genres:
+                genres = "Genre unavailable"
+
+            st.caption(str(genres).replace("|", " · "))
+
+            st.write(
+                "Explore movies with similar content, movies rated by similar "
+                "users, and personalized recommendations."
+            )
 
 
     # Similar movies
