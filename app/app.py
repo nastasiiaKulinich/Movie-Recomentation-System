@@ -314,6 +314,8 @@ def recommend_for_user(user_id, n=3):
         user_vector @ collaborative_svd.components_
     )
 
+    movie_scores = np.clip(movie_scores, 0.5, 5.0)
+
     ranked_indices = np.argsort(
         movie_scores
     )[::-1]
