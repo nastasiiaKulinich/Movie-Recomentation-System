@@ -750,7 +750,16 @@ textarea,
     unsafe_allow_html=True
 )
 
-
+try:
+    st.write(
+        requests.get(
+            "https://www.omdbapi.com/",
+            params={"apikey": OMDB_API_KEY, "t": "Inception"},
+            timeout=5
+        ).json()
+    )
+except Exception as e:
+    st.error(f"Помилка: {e}")
 # ---------------------------------------------------------
 # Application header
 # ---------------------------------------------------------
