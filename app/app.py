@@ -124,20 +124,9 @@ def load_also_rated_model():
         .to_numpy()
     )
 
-    # Validate model data
-    if matrix.shape[0] != len(ids):
-        raise ValueError(
-            "The number of movie IDs does not match the matrix rows."
-        )
-
     if len(counts) != len(ids) or np.isnan(counts).any():
         raise ValueError(
             "Movie user counts could not be aligned with movie_ids_aw."
-        )
-
-    if np.any(counts < 0):
-        raise ValueError(
-            "Movie user counts cannot contain negative values."
         )
 
     return matrix, ids, index, counts
@@ -252,12 +241,10 @@ def recommend_also_rated(movie_id, n=3):
 
     movie_index = movie_to_index_aw[movie_id]
 
-    # Find users who rated the selected movie
     user_indices = movie_user_matrix_aw[
         movie_index
     ].indices
 
-    # Find how many of those users rated each movie
     related_movies = movie_user_matrix_aw[
         :,
         user_indices
@@ -267,36 +254,20 @@ def recommend_also_rated(movie_id, n=3):
         related_movies.sum(axis=1)
     ).ravel()
 
-    # Exclude the selected movie
     cooccurrence_counts[movie_index] = 0
 
     selected_movie_count = (
         movie_user_counts_aw[movie_index]
     )
 
-    # Avoid division by zero
-    denominators = np.sqrt(
-        selected_movie_count * movie_user_counts_aw
+    similarity_scores = (
+        cooccurrence_counts
+        / np.sqrt(
+            selected_movie_count
+            * movie_user_counts_aw
+        )
     )
 
-    similarity_scores = np.divide(
-        cooccurrence_counts,
-        denominators,
-        out=np.zeros_like(
-            cooccurrence_counts,
-            dtype=float
-        ),
-        where=denominators > 0
-    )
-
-    # Validate similarity values
-    similarity_scores = np.clip(
-        similarity_scores,
-        0.0,
-        1.0
-    )
-
-    # Select top recommendations
     top_indices = np.argsort(
         similarity_scores
     )[-n:][::-1]
@@ -366,7 +337,6 @@ def recommend_for_user(user_id, n=3):
 
     return recommendations[
         [
-            "movieId",
             "title",
             "genres_clean",
             "recommendation_score"
@@ -378,96 +348,52 @@ def recommend_for_user(user_id, n=3):
 # Poster loader (OMDb)
 # ---------------------------------------------------------
 
-# Store your OMDb key in Streamlit Secrets or an environment variable
-def get_omdb_api_key():
-
-    try:
-        key = st.secrets.get("OMDB_API_KEY", "")
-    except Exception:
-        key = ""
-
-    return key
+# >>> ВСТАВТЕ СВІЙ КЛЮЧ OMDb МІЖ ЛАПКАМИ <<<
+OMDB_API_KEY = "5f8668f1"
 
 
 @st.cache_data(show_spinner=False, ttl=60 * 60 * 24 * 7)
 def get_poster_url(title):
 
-    api_key = get_omdb_api_key()
-
-    if not api_key:
-        return None
-
     # MovieLens title format: "Matrix, The (1999)"
     year_match = re.search(r"\((\d{4})\)\s*$", title)
     year = year_match.group(1) if year_match else None
 
-    clean_title = re.sub(
-        r"\s*\(\d{4}\)\s*$",
-        "",
-        title
-    )
+    clean_title = re.sub(r"\s*\(\d{4}\)\s*$", "", title)
+    clean_title = re.sub(r"\s*\(.*?\)", "", clean_title)
 
-    clean_title = re.sub(
-        r"\s*\(.*?\)",
-        "",
-        clean_title
-    )
-
-    article_match = re.match(
-        r"^(.*), (The|A|An)$",
-        clean_title
-    )
-
+    article_match = re.match(r"^(.*), (The|A|An)$", clean_title)
     if article_match:
-        clean_title = (
-            f"{article_match.group(2)} "
-            f"{article_match.group(1)}"
-        )
+        clean_title = f"{article_match.group(2)} {article_match.group(1)}"
 
-    params = {
-        "apikey": api_key,
-        "t": clean_title
-    }
-
+    params = {"apikey": OMDB_API_KEY, "t": clean_title}
     if year:
         params["y"] = year
 
     try:
-        response = requests.get(
+        data = requests.get(
             "https://www.omdbapi.com/",
             params=params,
             timeout=5
-        )
-
-        response.raise_for_status()
-
-        data = response.json()
+        ).json()
 
         poster = data.get("Poster")
-
         if poster and poster != "N/A":
             return poster
-
-    except (requests.RequestException, ValueError):
+    except Exception:
         pass
 
     return None
 
 
 def show_poster(title):
-
     poster_url = get_poster_url(title)
 
     if poster_url:
-        st.image(
-            poster_url,
-            use_container_width=True
-        )
+        st.image(poster_url, use_container_width=True)
     else:
         st.markdown(
-            '<div class="poster-placeholder">'
-            '🎬<br>Poster unavailable'
-            '</div>',
+            '<div class="poster-placeholder">🎬<br>Poster unavailable</div>',
             unsafe_allow_html=True
         )
 
@@ -476,26 +402,18 @@ def show_poster(title):
 # Display recommendation cards
 # ---------------------------------------------------------
 
-def display_movie_cards(
-    recommendations,
-    score_column,
-    score_label
-):
+def display_movie_cards(recommendations, score_column, score_label):
 
     if recommendations.empty:
         st.info("No recommendations available.")
         return
 
     recommendations = recommendations.head(3)
-
     columns = st.columns(3, gap="medium")
 
-    for index, (_, row) in enumerate(
-        recommendations.iterrows()
-    ):
+    for index, (_, row) in enumerate(recommendations.iterrows()):
 
         with columns[index]:
-
             with st.container(border=True):
 
                 title = str(row["title"])
@@ -512,16 +430,11 @@ def display_movie_cards(
                 if pd.isna(genres) or not genres:
                     genres = "Genre unavailable"
 
-                st.caption(
-                    str(genres).replace("|", " · ")
-                )
+                st.caption(str(genres).replace("|", " · "))
 
                 score = row[score_column]
 
-                st.metric(
-                    score_label,
-                    f"{score:.3f}"
-                )
+                st.metric(score_label, f"{score:.3f}")
 
 
 # ---------------------------------------------------------
@@ -785,7 +698,7 @@ li[role="option"]:hover {
 
 [data-testid="stMetric"] {
     background: var(--surface) !important;
-    border: 2px solid var(--border) !important;
+    border:2px solid var(--border) !important;
     border-radius: 12px !important;
     padding: .85rem !important;
 }
@@ -969,16 +882,12 @@ if selected_movie:
 
     with st.container(border=True):
 
-        poster_col, info_col = st.columns(
-            [1, 3],
-            gap="large"
-        )
+        poster_col, info_col = st.columns([1, 3], gap="large")
 
         with poster_col:
             show_poster(selected_movie_info["title"])
 
         with info_col:
-
             st.markdown(
                 '<div class="section-kicker">Selected movie</div>',
                 unsafe_allow_html=True
@@ -991,9 +900,7 @@ if selected_movie:
             if pd.isna(genres) or not genres:
                 genres = "Genre unavailable"
 
-            st.caption(
-                str(genres).replace("|", " · ")
-            )
+            st.caption(str(genres).replace("|", " · "))
 
             st.write(
                 "Explore movies with similar content, movies rated by similar "
@@ -1011,10 +918,7 @@ if selected_movie:
     )
 
     st.header("🍿 Movies You May Like")
-
-    st.caption(
-        "Based on movie genres and user-generated tags."
-    )
+    st.caption("Based on movie genres and user-generated tags.")
 
     similar_movies = recommend_similar_movies(
         selected_movie_id,
@@ -1157,7 +1061,7 @@ else:
 st.divider()
 
 st.caption(
-    """
+     """
     <div style="text-align: center; color: #88786F;">
         ReelMind was made with ♥️ by Kulinich Anastasiia © 2026
     </div>
