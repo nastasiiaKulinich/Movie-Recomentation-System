@@ -898,6 +898,59 @@ def display_movie_cards(
                 )
 
 
+    # Debug information for hybrid recommendations
+
+    with st.expander("🔍 Hybrid model calculation details"):
+
+        st.write("Weights used by the hybrid model:")
+
+        st.json(HYBRID_WEIGHTS)
+
+        st.write("Individual component scores:")
+
+        st.dataframe(
+            hybrid_recommendations[
+                [
+                    "title",
+                    "content_score",
+                    "collaborative_score",
+                    "also_rated_score_normalized",
+                    "hybrid_score"
+                ]
+            ],
+            hide_index=True,
+            use_container_width=True
+        )
+
+        # Verify the hybrid score calculation
+
+        expected_scores = (
+            HYBRID_WEIGHTS["content"]
+            * hybrid_recommendations["content_score"]
+
+            + HYBRID_WEIGHTS["collaborative"]
+            * hybrid_recommendations["collaborative_score"]
+
+            + HYBRID_WEIGHTS["also_rated"]
+            * hybrid_recommendations["also_rated_score_normalized"]
+        )
+
+        is_correct = np.allclose(
+            expected_scores,
+            hybrid_recommendations["hybrid_score"]
+        )
+
+        if is_correct:
+            st.success("Hybrid score calculation is correct.")
+        else:
+            st.error("Hybrid score calculation error.")
+
+        st.write(
+            "Selected movie excluded:",
+            selected_movie_id not in
+            hybrid_recommendations["movieId"].values
+        )
+
 # ---------------------------------------------------------
 # Frontend styling
 # ---------------------------------------------------------
