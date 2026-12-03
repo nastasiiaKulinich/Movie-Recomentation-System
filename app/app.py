@@ -1738,22 +1738,6 @@ st.caption(
     "held-out relevant movie per user."
 )
 
-
-# ---------------------------------------------------------
-# Footer
-# ---------------------------------------------------------
-
-st.divider()
-
-st.caption(
-    """
-    <div style="text-align: center; color: #88786F;">
-        ReelMind was made with ♥️ by Kulinich Anastasiia © 2026
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
 # ---------------------------------------------------------
 # Footer
 # ---------------------------------------------------------
