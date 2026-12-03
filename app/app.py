@@ -1,6 +1,8 @@
 
+# Build a clean Streamlit movie recommendation application
+
 # ---------------------------------------------------------
-# ReelMind — Streamlit movie recommendation application
+# Import libraries
 # ---------------------------------------------------------
 
 import re
@@ -13,8 +15,7 @@ import gdown
 import zipfile
 
 from pathlib import Path
-from scipy.sparse import load_npz, csr_matrix
-from sklearn.decomposition import TruncatedSVD
+from scipy.sparse import load_npz
 
 
 # ---------------------------------------------------------
@@ -34,15 +35,19 @@ st.set_page_config(
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
-DATA_PATH = PROJECT_DIR / "data" / "processed"
-DATA_PATH.mkdir(parents=True, exist_ok=True)
-
-MOVIES_PATH = DATA_PATH / "movies_content.csv"
-RATINGS_PATH = DATA_PATH / "ratings_cf.csv"
-
-RATINGS_FILE_ID = "1mRPWi3Nn0OAYeFJNgYO9DOsCf5enzOt6"
+MOVIES_PATH = (
+    PROJECT_DIR
+    / "data"
+    / "processed"
+    / "movies_content.csv"
+)
 
 if not MOVIES_PATH.exists():
+
+    MOVIES_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     gdown.download(
         id="1Vdiyx1p1blRDV5NWPM9RrLpws5uHDNIt",
@@ -53,11 +58,17 @@ if not MOVIES_PATH.exists():
 
 MODELS_PATH = PROJECT_DIR / "models"
 
-MODEL_FILE = MODELS_PATH / "tfidf_vectorizer.joblib"
+MODEL_FILE = (
+    MODELS_PATH
+    / "tfidf_vectorizer.joblib"
+)
 
 if not MODEL_FILE.exists():
 
-    MODELS_ARCHIVE = PROJECT_DIR / "models.zip"
+    MODELS_ARCHIVE = (
+        PROJECT_DIR
+        / "models.zip"
+    )
 
     gdown.download(
         id="1veQWMmwXtkX8HSPDsK7dLap1TKQ72IvB",
@@ -65,7 +76,11 @@ if not MODEL_FILE.exists():
         quiet=False
     )
 
-    with zipfile.ZipFile(MODELS_ARCHIVE, "r") as zip_ref:
+    with zipfile.ZipFile(
+        MODELS_ARCHIVE,
+        "r"
+    ) as zip_ref:
+
         zip_ref.extractall(PROJECT_DIR)
 
     MODELS_ARCHIVE.unlink()
@@ -78,21 +93,12 @@ if not MODEL_FILE.exists():
 @st.cache_data
 def load_movies():
 
-    data = pd.read_csv(MOVIES_PATH)
-
-    data["movieId"] = data["movieId"].astype(int)
-
-    return data
+    return pd.read_csv(
+        MOVIES_PATH
+    )
 
 
 movies_content = load_movies()
-
-MOVIE_ID_TO_ROW = {
-    int(movie_id): row_index
-    for row_index, movie_id in enumerate(
-        movies_content["movieId"]
-    )
-}
 
 
 # ---------------------------------------------------------
@@ -103,27 +109,21 @@ MOVIE_ID_TO_ROW = {
 def load_content_model():
 
     vectorizer = joblib.load(
-        MODELS_PATH / "tfidf_vectorizer.joblib"
+        MODELS_PATH
+        / "tfidf_vectorizer.joblib"
     )
 
     matrix = load_npz(
-        MODELS_PATH / "tfidf_matrix.npz"
+        MODELS_PATH
+        / "tfidf_matrix.npz"
     )
 
     return vectorizer, matrix
 
 
-tfidf_vectorizer, tfidf_matrix = load_content_model()
-
-
-if tfidf_matrix.shape[0] != len(movies_content):
-
-    st.error(
-        "The number of rows in tfidf_matrix.npz does not match "
-        "movies_content.csv."
-    )
-
-    st.stop()
+tfidf_vectorizer, tfidf_matrix = (
+    load_content_model()
+)
 
 
 # ---------------------------------------------------------
@@ -134,33 +134,48 @@ if tfidf_matrix.shape[0] != len(movies_content):
 def load_also_rated_model():
 
     matrix = load_npz(
-        MODELS_PATH / "movie_user_matrix.npz"
+        MODELS_PATH
+        / "movie_user_matrix.npz"
     )
 
     ids = np.load(
-        MODELS_PATH / "movie_ids_aw.npy"
+        MODELS_PATH
+        / "movie_ids_aw.npy"
     )
 
     index = joblib.load(
-        MODELS_PATH / "movie_to_index_aw.joblib"
+        MODELS_PATH
+        / "movie_to_index_aw.joblib"
     )
+
+    # Align movie counts with movie IDs
 
     counts = (
         pd.read_csv(
-            MODELS_PATH / "movie_user_counts.csv",
+            MODELS_PATH
+            / "movie_user_counts.csv",
             index_col=0
         )["user_count"]
         .reindex(ids)
         .to_numpy()
     )
 
-    if len(counts) != len(ids) or np.isnan(counts).any():
+    if (
+        len(counts) != len(ids)
+        or np.isnan(counts).any()
+    ):
 
         raise ValueError(
-            "Movie user counts could not be aligned with movie_ids_aw."
+            "Movie user counts could not be aligned "
+            "with movie_ids_aw."
         )
 
-    return matrix, ids, index, counts
+    return (
+        matrix,
+        ids,
+        index,
+        counts
+    )
 
 
 (
@@ -179,30 +194,43 @@ def load_also_rated_model():
 def load_collaborative_model():
 
     svd = joblib.load(
-        MODELS_PATH / "collaborative_svd.joblib"
+        MODELS_PATH
+        / "collaborative_svd.joblib"
     )
 
     user_index = joblib.load(
-        MODELS_PATH / "user_to_index.joblib"
+        MODELS_PATH
+        / "user_to_index.joblib"
     )
 
     movie_index = joblib.load(
-        MODELS_PATH / "movie_to_index.joblib"
+        MODELS_PATH
+        / "movie_to_index.joblib"
     )
 
     users = np.load(
-        MODELS_PATH / "user_ids.npy"
+        MODELS_PATH
+        / "user_ids.npy"
     )
 
     movies = np.load(
-        MODELS_PATH / "movie_ids.npy"
+        MODELS_PATH
+        / "movie_ids.npy"
     )
 
     factors = np.load(
-        MODELS_PATH / "user_factors.npy"
+        MODELS_PATH
+        / "user_factors.npy"
     )
 
-    return svd, user_index, movie_index, users, movies, factors
+    return (
+        svd,
+        user_index,
+        movie_index,
+        users,
+        movies,
+        factors
+    )
 
 
 (
@@ -219,33 +247,50 @@ def load_collaborative_model():
 # Content-based recommender
 # ---------------------------------------------------------
 
-def recommend_similar_movies(movie_id, n=10):
+def recommend_similar_movies(
+    movie_id,
+    n=10
+):
 
-    movie_id = int(movie_id)
+    movie_matches = movies_content.index[
+        movies_content["movieId"] == movie_id
+    ]
 
-    if movie_id not in MOVIE_ID_TO_ROW:
+    if len(movie_matches) == 0:
         return pd.DataFrame()
 
-    row_index = MOVIE_ID_TO_ROW[movie_id]
+    movie_index = movie_matches[0]
 
-    movie_vector = tfidf_matrix[row_index]
+    movie_vector = tfidf_matrix[
+        movie_index
+    ]
 
     similarity_scores = (
         movie_vector @ tfidf_matrix.T
     ).toarray().ravel()
 
-    similarity_scores[row_index] = -np.inf
+    similar_indices = (
+        similarity_scores.argsort()[-n-1:][::-1]
+    )
 
-    top_indices = np.argsort(
-        similarity_scores
-    )[::-1][:n]
+    similar_indices = [
+        index
+        for index in similar_indices
+        if index != movie_index
+    ][:n]
 
-    recommendations = movies_content.iloc[top_indices][
-        ["movieId", "title", "genres_clean"]
+    recommendations = movies_content.iloc[
+        similar_indices
+    ][
+        [
+            "movieId",
+            "title",
+            "genres_clean"
+        ]
     ].copy()
 
     recommendations["similarity"] = (
-        similarity_scores[top_indices]
+        similarity_scores[similar_indices]
     )
 
     return recommendations
@@ -255,32 +300,45 @@ def recommend_similar_movies(movie_id, n=10):
 # Also-rated recommender
 # ---------------------------------------------------------
 
-def recommend_also_rated(movie_id, n=3):
-
-    movie_id = int(movie_id)
+def recommend_also_rated(
+    movie_id,
+    n=3
+):
 
     if movie_id not in movie_to_index_aw:
         return pd.DataFrame()
 
-    item_index = movie_to_index_aw[movie_id]
+    movie_index = movie_to_index_aw[
+        movie_id
+    ]
 
     user_indices = (
-        movie_user_matrix_aw[item_index].indices
+        movie_user_matrix_aw[
+            movie_index
+        ].indices
     )
 
-    if len(user_indices) == 0:
-        return pd.DataFrame()
-
     related_movies = (
-        movie_user_matrix_aw[:, user_indices]
+        movie_user_matrix_aw[
+            :,
+            user_indices
+        ]
     )
 
     cooccurrence_counts = np.asarray(
         related_movies.sum(axis=1)
     ).ravel()
 
+    cooccurrence_counts[
+        movie_index
+    ] = 0
+
+    selected_movie_count = (
+        movie_user_counts_aw[movie_index]
+    )
+
     denominator = np.sqrt(
-        movie_user_counts_aw[item_index]
+        selected_movie_count
         * movie_user_counts_aw
     )
 
@@ -294,26 +352,15 @@ def recommend_also_rated(movie_id, n=3):
         where=denominator > 0
     )
 
-    similarity_scores[item_index] = 0
-
-    valid_indices = np.flatnonzero(
-        similarity_scores > 0
-    )
-
-    if len(valid_indices) == 0:
-        return pd.DataFrame()
-
-    top_indices = valid_indices[
-        np.argsort(
-            similarity_scores[valid_indices]
-        )[::-1][:n]
-    ]
+    top_indices = np.argsort(
+        similarity_scores
+    )[-n:][::-1]
 
     recommendations = pd.DataFrame({
 
         "movieId": movie_ids_aw[
             top_indices
-        ].astype(int),
+        ],
 
         "also_rated_score": similarity_scores[
             top_indices
@@ -323,11 +370,19 @@ def recommend_also_rated(movie_id, n=3):
 
     recommendations = recommendations.merge(
         movies_content[
-            ["movieId", "title", "genres_clean"]
+            [
+                "movieId",
+                "title",
+                "genres_clean"
+            ]
         ],
         on="movieId",
-        how="inner"
+        how="left"
     )
+
+    recommendations = recommendations[
+        recommendations["movieId"] != movie_id
+    ]
 
     return recommendations[
         [
@@ -343,19 +398,25 @@ def recommend_also_rated(movie_id, n=3):
 # Personalized collaborative recommender
 # ---------------------------------------------------------
 
-def recommend_for_user(user_id, n=3):
-
-    user_id = int(user_id)
+def recommend_for_user(
+    user_id,
+    n=3
+):
 
     if user_id not in user_to_index:
         return pd.DataFrame()
 
-    user_index = user_to_index[user_id]
+    user_index = user_to_index[
+        user_id
+    ]
 
-    user_vector = user_factors[user_index]
+    user_vector = user_factors[
+        user_index
+    ]
 
     movie_scores = (
-        user_vector @ collaborative_svd.components_
+        user_vector
+        @ collaborative_svd.components_
     )
 
     movie_scores = np.clip(
@@ -374,7 +435,7 @@ def recommend_for_user(user_id, n=3):
 
         "movieId": movie_ids[
             top_indices
-        ].astype(int),
+        ],
 
         "recommendation_score": movie_scores[
             top_indices
@@ -384,10 +445,14 @@ def recommend_for_user(user_id, n=3):
 
     recommendations = recommendations.merge(
         movies_content[
-            ["movieId", "title", "genres_clean"]
+            [
+                "movieId",
+                "title",
+                "genres_clean"
+            ]
         ],
         on="movieId",
-        how="inner"
+        how="left"
     )
 
     return recommendations[
@@ -403,6 +468,8 @@ def recommend_for_user(user_id, n=3):
 # ---------------------------------------------------------
 # Hybrid recommender
 # ---------------------------------------------------------
+
+# Initial weights of the hybrid model
 
 HYBRID_WEIGHTS = {
 
@@ -421,19 +488,35 @@ def normalize_recommendation_scores(
     normalized_column
 ):
 
+    """
+    Normalize recommendation scores using
+    rank-based normalization.
+    """
+
     if recommendations.empty:
 
         return pd.DataFrame(
-            columns=["movieId", normalized_column]
+            columns=[
+                "movieId",
+                normalized_column
+            ]
         )
 
     result = recommendations[
-        ["movieId", score_column]
+        [
+            "movieId",
+            score_column
+        ]
     ].copy()
 
     result = result.dropna(
-        subset=["movieId", score_column]
-    ).drop_duplicates(
+        subset=[
+            "movieId",
+            score_column
+        ]
+    )
+
+    result = result.drop_duplicates(
         subset=["movieId"]
     )
 
@@ -449,11 +532,15 @@ def normalize_recommendation_scores(
     else:
 
         result[normalized_column] = (
-            1 - result.index / (len(result) - 1)
+            1
+            - result.index / (len(result) - 1)
         )
 
     return result[
-        ["movieId", normalized_column]
+        [
+            "movieId",
+            normalized_column
+        ]
     ]
 
 
@@ -463,6 +550,21 @@ def recommend_hybrid(
     n=3,
     candidate_limit=200
 ):
+
+    """
+    Hybrid recommendation model.
+
+    Combines:
+    1. Content-based filtering
+    2. Collaborative filtering
+    3. Also-rated recommendations
+
+    Uses weighted rank-based score fusion.
+    """
+
+    # ---------------------------------------------
+    # 1. Generate recommendations from each model
+    # ---------------------------------------------
 
     content_recommendations = (
         recommend_similar_movies(
@@ -485,23 +587,37 @@ def recommend_hybrid(
         )
     )
 
-    content_scores = normalize_recommendation_scores(
-        content_recommendations,
-        "similarity",
-        "content_score"
+    # ---------------------------------------------
+    # 2. Normalize recommendation scores
+    # ---------------------------------------------
+
+    content_scores = (
+        normalize_recommendation_scores(
+            content_recommendations,
+            "similarity",
+            "content_score"
+        )
     )
 
-    collaborative_scores = normalize_recommendation_scores(
-        collaborative_recommendations,
-        "recommendation_score",
-        "collaborative_score"
+    collaborative_scores = (
+        normalize_recommendation_scores(
+            collaborative_recommendations,
+            "recommendation_score",
+            "collaborative_score"
+        )
     )
 
-    also_rated_scores = normalize_recommendation_scores(
-        also_rated_recommendations,
-        "also_rated_score",
-        "also_rated_score_normalized"
+    also_rated_scores = (
+        normalize_recommendation_scores(
+            also_rated_recommendations,
+            "also_rated_score",
+            "also_rated_score_normalized"
+        )
     )
+
+    # ---------------------------------------------
+    # 3. Combine candidates from all models
+    # ---------------------------------------------
 
     hybrid_scores = content_scores.merge(
         collaborative_scores,
@@ -518,6 +634,10 @@ def recommend_hybrid(
     if hybrid_scores.empty:
         return pd.DataFrame()
 
+    # ---------------------------------------------
+    # 4. Replace missing scores with zero
+    # ---------------------------------------------
+
     score_columns = [
         "content_score",
         "collaborative_score",
@@ -527,6 +647,10 @@ def recommend_hybrid(
     hybrid_scores[score_columns] = (
         hybrid_scores[score_columns].fillna(0)
     )
+
+    # ---------------------------------------------
+    # 5. Calculate hybrid score
+    # ---------------------------------------------
 
     hybrid_scores["hybrid_score"] = (
 
@@ -541,22 +665,45 @@ def recommend_hybrid(
 
     )
 
+    # ---------------------------------------------
+    # 6. Exclude selected movie
+    # ---------------------------------------------
+
     hybrid_scores = hybrid_scores[
-        hybrid_scores["movieId"] != int(movie_id)
+        hybrid_scores["movieId"] != movie_id
     ]
+
+    # ---------------------------------------------
+    # 7. Sort by hybrid score
+    # ---------------------------------------------
 
     hybrid_scores = hybrid_scores.sort_values(
         "hybrid_score",
         ascending=False
     )
 
+    # ---------------------------------------------
+    # 8. Add movie metadata
+    # ---------------------------------------------
+
     hybrid_recommendations = hybrid_scores.merge(
         movies_content[
-            ["movieId", "title", "genres_clean"]
+            [
+                "movieId",
+                "title",
+                "genres_clean"
+            ]
         ],
         on="movieId",
-        how="inner"
-    ).head(n).reset_index(drop=True)
+        how="left"
+    )
+
+    hybrid_recommendations = (
+        hybrid_recommendations
+        .dropna(subset=["title"])
+        .head(n)
+        .reset_index(drop=True)
+    )
 
     return hybrid_recommendations[
         [
@@ -572,615 +719,6 @@ def recommend_hybrid(
 
 
 # ---------------------------------------------------------
-# Load ratings from Google Drive for evaluation
-# ---------------------------------------------------------
-
-@st.cache_data(show_spinner=False)
-def load_ratings_for_evaluation():
-
-    if not RATINGS_PATH.exists():
-
-        downloaded_file = gdown.download(
-            id=RATINGS_FILE_ID,
-            output=str(RATINGS_PATH),
-            quiet=False
-        )
-
-        if downloaded_file is None or not RATINGS_PATH.exists():
-
-            raise RuntimeError(
-                "Could not download ratings_cf.csv from Google Drive. "
-                "Check the file ID and sharing permissions."
-            )
-
-    ratings = pd.read_csv(
-        RATINGS_PATH,
-        usecols=[
-            "userId",
-            "movieId",
-            "rating",
-            "timestamp"
-        ],
-        dtype={
-            "userId": "int32",
-            "movieId": "int32",
-            "rating": "float32",
-            "timestamp": "int64"
-        }
-    )
-
-    return ratings
-
-
-# ---------------------------------------------------------
-# Evaluation settings
-# ---------------------------------------------------------
-
-EVALUATION_USER_SAMPLE = 1000
-
-EVALUATION_K = 10
-
-EVALUATION_CANDIDATE_LIMIT = 200
-
-EVALUATION_SVD_COMPONENTS = 50
-
-
-# ---------------------------------------------------------
-# Evaluation helper functions
-# ---------------------------------------------------------
-
-def get_top_movie_ids(
-    scores,
-    candidate_movie_ids,
-    seen_movie_ids,
-    n
-):
-
-    scores = np.asarray(
-        scores,
-        dtype=float
-    ).copy()
-
-    candidate_movie_ids = np.asarray(
-        candidate_movie_ids,
-        dtype=int
-    )
-
-    seen_indices = [
-        index
-        for index, movie_id in enumerate(candidate_movie_ids)
-        if int(movie_id) in seen_movie_ids
-    ]
-
-    if seen_indices:
-        scores[seen_indices] = -np.inf
-
-    valid_indices = np.flatnonzero(
-        np.isfinite(scores)
-    )
-
-    if len(valid_indices) == 0:
-        return []
-
-    top_indices = valid_indices[
-        np.argsort(
-            scores[valid_indices]
-        )[::-1][:n]
-    ]
-
-    return candidate_movie_ids[
-        top_indices
-    ].astype(int).tolist()
-
-
-def rank_normalized_scores(movie_ids_list):
-
-    if not movie_ids_list:
-        return {}
-
-    if len(movie_ids_list) == 1:
-        return {
-            int(movie_ids_list[0]): 1.0
-        }
-
-    denominator = len(movie_ids_list) - 1
-
-    return {
-        int(movie_id): 1 - rank / denominator
-        for rank, movie_id in enumerate(movie_ids_list)
-    }
-
-
-def calculate_ranking_metrics(
-    recommended_ids,
-    relevant_movie_id,
-    k=10
-):
-
-    top_k = recommended_ids[:k]
-
-    if relevant_movie_id in top_k:
-
-        rank = top_k.index(relevant_movie_id)
-
-        precision = 1.0 / k
-
-        recall = 1.0
-
-        f1 = (
-            2 * precision * recall
-            / (precision + recall)
-        )
-
-        ndcg = 1.0 / np.log2(rank + 2)
-
-    else:
-
-        precision = 0.0
-        recall = 0.0
-        f1 = 0.0
-        ndcg = 0.0
-
-    return {
-
-        "Precision@10": precision,
-
-        "Recall@10": recall,
-
-        "F1@10": f1,
-
-        "NDCG@10": ndcg
-
-    }
-
-
-# ---------------------------------------------------------
-# Run model evaluation
-# ---------------------------------------------------------
-
-def run_model_evaluation(ratings):
-
-    required_columns = {
-        "userId",
-        "movieId",
-        "rating",
-        "timestamp"
-    }
-
-    if not required_columns.issubset(ratings.columns):
-
-        raise ValueError(
-            "ratings_cf.csv must contain userId, movieId, "
-            "rating and timestamp."
-        )
-
-    if ratings.empty:
-        raise ValueError("ratings_cf.csv contains no records.")
-
-    ratings = ratings.copy()
-
-    ratings["userId"] = ratings["userId"].astype(int)
-
-    ratings["movieId"] = ratings["movieId"].astype(int)
-
-    # Temporal leave-one-out split:
-    # the latest rating of every user is reserved for testing.
-
-    ordered = ratings.sort_values(
-        ["userId", "timestamp"],
-        kind="mergesort"
-    )
-
-    test = ordered.groupby(
-        "userId",
-        sort=False
-    ).tail(1)
-
-    train = ordered.drop(
-        index=test.index
-    )
-
-    # Relevant interactions are ratings >= 4.0.
-
-    positive_test = test[
-        test["rating"] >= 4.0
-    ].copy()
-
-    if positive_test.empty:
-
-        raise ValueError(
-            "No positive test ratings (rating >= 4.0) were found."
-        )
-
-    # Use a deterministic sample to keep the Streamlit evaluation practical.
-
-    if len(positive_test) > EVALUATION_USER_SAMPLE:
-
-        positive_test = positive_test.sample(
-            n=EVALUATION_USER_SAMPLE,
-            random_state=42
-        )
-
-    evaluation_user_ids = set(
-        positive_test["userId"].astype(int)
-    )
-
-    train = train[
-        train["userId"].isin(evaluation_user_ids)
-    ].copy()
-
-    # Keep only movies represented in the content metadata.
-
-    train = train[
-        train["movieId"].isin(MOVIE_ID_TO_ROW)
-    ].copy()
-
-    users_with_train = set(
-        train["userId"].unique()
-    )
-
-    positive_test = positive_test[
-        positive_test["userId"].isin(users_with_train)
-    ]
-
-    evaluation_user_ids = sorted(
-        positive_test["userId"].astype(int).unique()
-    )
-
-    if len(evaluation_user_ids) < 2:
-
-        raise ValueError(
-            "Not enough users have training interactions and "
-            "a positive held-out rating."
-        )
-
-    train = train[
-        train["userId"].isin(evaluation_user_ids)
-    ].copy()
-
-    # Build a consistent user-item matrix using movie metadata order.
-
-    evaluation_movie_ids = (
-        movies_content["movieId"].astype(int).to_numpy()
-    )
-
-    movie_to_col = {
-        int(movie_id): index
-        for index, movie_id in enumerate(evaluation_movie_ids)
-    }
-
-    user_to_row_eval = {
-        int(user_id): index
-        for index, user_id in enumerate(evaluation_user_ids)
-    }
-
-    train = train[
-        train["movieId"].isin(movie_to_col)
-    ].copy()
-
-    row_indices = train["userId"].map(
-        user_to_row_eval
-    ).to_numpy()
-
-    col_indices = train["movieId"].map(
-        movie_to_col
-    ).to_numpy()
-
-    rating_values = train["rating"].astype(
-        float
-    ).to_numpy()
-
-    user_item_train = csr_matrix(
-        (
-            rating_values,
-            (row_indices, col_indices)
-        ),
-        shape=(
-            len(evaluation_user_ids),
-            len(evaluation_movie_ids)
-        ),
-        dtype=np.float32
-    )
-
-    user_item_train.sum_duplicates()
-
-    # Train a fresh SVD model using training data only.
-
-    n_components = min(
-        EVALUATION_SVD_COMPONENTS,
-        min(user_item_train.shape) - 1
-    )
-
-    if n_components < 2:
-
-        raise ValueError(
-            "The evaluation sample is too small to train SVD."
-        )
-
-    evaluation_svd = TruncatedSVD(
-        n_components=n_components,
-        n_iter=5,
-        random_state=42
-    )
-
-    evaluation_user_factors = (
-        evaluation_svd.fit_transform(
-            user_item_train
-        )
-    )
-
-    # Build binary item-user interactions using training data only.
-
-    binary_train = user_item_train.copy()
-
-    binary_train.data[:] = 1.0
-
-    item_user_train = binary_train.T.tocsr()
-
-    item_user_counts = np.asarray(
-        item_user_train.sum(axis=1)
-    ).ravel()
-
-    # User histories and held-out items.
-
-    train_by_user = {
-        int(user_id): group.sort_values(
-            ["rating", "timestamp"],
-            ascending=[False, False]
-        )
-        for user_id, group in train.groupby("userId")
-    }
-
-    test_movie_by_user = {
-        int(row.userId): int(row.movieId)
-        for row in positive_test.itertuples()
-    }
-
-    model_metric_rows = {
-
-        "Content-Based": [],
-
-        "Collaborative Filtering": [],
-
-        "Also Rated": [],
-
-        "Hybrid": []
-
-    }
-
-    evaluated_users = 0
-
-    for user_id in evaluation_user_ids:
-
-        user_train = train_by_user.get(user_id)
-
-        if user_train is None or user_train.empty:
-            continue
-
-        relevant_movie_id = test_movie_by_user.get(user_id)
-
-        if relevant_movie_id not in movie_to_col:
-            continue
-
-        # The most highly rated training movie is used as the
-        # seed for Content-Based and Also Rated methods.
-
-        seed_movie_id = int(
-            user_train.iloc[0]["movieId"]
-        )
-
-        if seed_movie_id not in movie_to_col:
-            continue
-
-        seen_movie_ids = set(
-            user_train["movieId"].astype(int).tolist()
-        )
-
-        seed_col = movie_to_col[seed_movie_id]
-
-        seed_content_row = MOVIE_ID_TO_ROW[
-            seed_movie_id
-        ]
-
-        # Content-Based recommendations.
-
-        content_vector = tfidf_matrix[
-            seed_content_row
-        ]
-
-        content_similarities = (
-            content_vector @ tfidf_matrix.T
-        ).toarray().ravel()
-
-        content_recommendations = get_top_movie_ids(
-            content_similarities,
-            evaluation_movie_ids,
-            seen_movie_ids,
-            EVALUATION_CANDIDATE_LIMIT
-        )
-
-        # Collaborative Filtering recommendations.
-
-        user_row = user_to_row_eval[user_id]
-
-        user_vector = evaluation_user_factors[
-            user_row
-        ]
-
-        cf_scores = (
-            user_vector @ evaluation_svd.components_
-        )
-
-        collaborative_recommendations = get_top_movie_ids(
-            cf_scores,
-            evaluation_movie_ids,
-            seen_movie_ids,
-            EVALUATION_CANDIDATE_LIMIT
-        )
-
-        # Also Rated recommendations.
-
-        seed_users = item_user_train[
-            seed_col
-        ].indices
-
-        if len(seed_users) > 0:
-
-            related_items = item_user_train[
-                :,
-                seed_users
-            ]
-
-            cooccurrence = np.asarray(
-                related_items.sum(axis=1)
-            ).ravel()
-
-        else:
-
-            cooccurrence = np.zeros(
-                len(evaluation_movie_ids),
-                dtype=float
-            )
-
-        denominator = np.sqrt(
-            item_user_counts[seed_col]
-            * item_user_counts
-        )
-
-        also_scores = np.divide(
-            cooccurrence,
-            denominator,
-            out=np.zeros_like(
-                cooccurrence,
-                dtype=float
-            ),
-            where=denominator > 0
-        )
-
-        also_scores[also_scores <= 0] = -np.inf
-
-        also_rated_recommendations = get_top_movie_ids(
-            also_scores,
-            evaluation_movie_ids,
-            seen_movie_ids,
-            EVALUATION_CANDIDATE_LIMIT
-        )
-
-        # Hybrid weighted rank-based fusion.
-
-        content_rank_scores = rank_normalized_scores(
-            content_recommendations
-        )
-
-        collaborative_rank_scores = rank_normalized_scores(
-            collaborative_recommendations
-        )
-
-        also_rank_scores = rank_normalized_scores(
-            also_rated_recommendations
-        )
-
-        candidate_ids = (
-            set(content_rank_scores)
-            | set(collaborative_rank_scores)
-            | set(also_rank_scores)
-        )
-
-        hybrid_rank_scores = {}
-
-        for candidate_id in candidate_ids:
-
-            hybrid_rank_scores[candidate_id] = (
-
-                HYBRID_WEIGHTS["content"]
-                * content_rank_scores.get(candidate_id, 0.0)
-
-                + HYBRID_WEIGHTS["collaborative"]
-                * collaborative_rank_scores.get(candidate_id, 0.0)
-
-                + HYBRID_WEIGHTS["also_rated"]
-                * also_rank_scores.get(candidate_id, 0.0)
-
-            )
-
-        hybrid_recommendations = sorted(
-            hybrid_rank_scores,
-            key=lambda movie_id: hybrid_rank_scores[movie_id],
-            reverse=True
-        )[:EVALUATION_K]
-
-        model_recommendations = {
-
-            "Content-Based": content_recommendations,
-
-            "Collaborative Filtering": collaborative_recommendations,
-
-            "Also Rated": also_rated_recommendations,
-
-            "Hybrid": hybrid_recommendations
-
-        }
-
-        for model_name, recommended_ids in model_recommendations.items():
-
-            model_metric_rows[model_name].append(
-                calculate_ranking_metrics(
-                    recommended_ids,
-                    relevant_movie_id,
-                    k=EVALUATION_K
-                )
-            )
-
-        evaluated_users += 1
-
-    if evaluated_users == 0:
-
-        raise ValueError(
-            "No users could be evaluated. Check the movie IDs "
-            "and the input data."
-        )
-
-    # Average metrics across evaluated users.
-
-    results = []
-
-    for model_name, metric_rows in model_metric_rows.items():
-
-        if not metric_rows:
-            continue
-
-        metric_frame = pd.DataFrame(
-            metric_rows
-        )
-
-        results.append({
-
-            "Model": model_name,
-
-            "Precision@10": metric_frame[
-                "Precision@10"
-            ].mean(),
-
-            "Recall@10": metric_frame[
-                "Recall@10"
-            ].mean(),
-
-            "F1@10": metric_frame[
-                "F1@10"
-            ].mean(),
-
-            "NDCG@10": metric_frame[
-                "NDCG@10"
-            ].mean()
-
-        })
-
-    results_frame = pd.DataFrame(results)
-
-    return results_frame, evaluated_users
-
-
-# ---------------------------------------------------------
 # Poster loader (OMDb)
 # ---------------------------------------------------------
 
@@ -1192,6 +730,9 @@ OMDB_API_KEY = "5f8668f1"
     ttl=60 * 60 * 24 * 7
 )
 def get_poster_url(title):
+
+    # MovieLens title format:
+    # "Matrix, The (1999)"
 
     year_match = re.search(
         r"\((\d{4})\)\s*$",
@@ -1229,8 +770,11 @@ def get_poster_url(title):
         )
 
     params = {
+
         "apikey": OMDB_API_KEY,
+
         "t": clean_title
+
     }
 
     if year:
@@ -1261,7 +805,9 @@ def get_poster_url(title):
 
 def show_poster(title):
 
-    poster_url = get_poster_url(title)
+    poster_url = get_poster_url(
+        title
+    )
 
     if poster_url:
 
@@ -1300,7 +846,9 @@ def display_movie_cards(
 
         return
 
-    recommendations = recommendations.head(3)
+    recommendations = (
+        recommendations.head(3)
+    )
 
     columns = st.columns(
         3,
@@ -1315,7 +863,9 @@ def display_movie_cards(
 
             with st.container(border=True):
 
-                title = str(row["title"])
+                title = str(
+                    row["title"]
+                )
 
                 show_poster(title)
 
@@ -1326,11 +876,18 @@ def display_movie_cards(
 
                 genres = row["genres_clean"]
 
-                if pd.isna(genres) or not genres:
+                if (
+                    pd.isna(genres)
+                    or not genres
+                ):
+
                     genres = "Genre unavailable"
 
                 st.caption(
-                    str(genres).replace("|", " · ")
+                    str(genres).replace(
+                        "|",
+                        " · "
+                    )
                 )
 
                 score = row[score_column]
@@ -1351,6 +908,11 @@ st.markdown(
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
 
+
+/* =================================
+   COLOR PALETTE — COCOA SKY
+================================= */
+
 :root {
     --bg: #F2EAE1;
     --surface: #DEEAFF;
@@ -1364,6 +926,11 @@ st.markdown(
     --muted: #88786F;
     --border: #335082;
 }
+
+
+/* =================================
+   MAIN BACKGROUND
+================================= */
 
 .stApp,
 [data-testid="stAppViewContainer"],
@@ -1383,7 +950,14 @@ st.markdown(
     padding-bottom: 3rem;
 }
 
-html, body, [class*="css"] {
+
+/* =================================
+   TYPOGRAPHY
+================================= */
+
+html,
+body,
+[class*="css"] {
     font-family: 'DM Sans', sans-serif;
 }
 
@@ -1399,6 +973,11 @@ p, label,
     color: var(--text);
     font-family: 'DM Sans', sans-serif;
 }
+
+
+/* =================================
+   HERO SECTION
+================================= */
 
 .hero-title {
     color: var(--chocolate) !important;
@@ -1439,6 +1018,11 @@ p, label,
     margin: .5rem 0 1.6rem 0;
 }
 
+
+/* =================================
+   CINEMA FILM STRIP
+================================= */
+
 .film-strip {
     width: 100%;
     overflow: hidden;
@@ -1467,9 +1051,18 @@ p, label,
 }
 
 @keyframes film-scroll {
-    from { transform: translateX(0); }
-    to { transform: translateX(-50%); }
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
 }
+
+
+/* =================================
+   MOVIE TITLES AND CAPTIONS
+================================= */
 
 .movie-title {
     color: var(--chocolate-accent) !important;
@@ -1484,6 +1077,11 @@ p, label,
     color: var(--muted) !important;
     font-family: 'DM Sans', sans-serif;
 }
+
+
+/* =================================
+   SELECTBOX AND DROPDOWN
+================================= */
 
 div[data-baseweb="select"] > div {
     background: var(--surface) !important;
@@ -1511,6 +1109,11 @@ li[role="option"]:hover {
     background: var(--card) !important;
 }
 
+
+/* =================================
+   INPUT FIELDS
+================================= */
+
 [data-testid="stNumberInput"] input,
 [data-testid="stTextInput"] input,
 [data-testid="stTextArea"] textarea {
@@ -1528,6 +1131,11 @@ li[role="option"]:hover {
     box-shadow: 0 0 0 1px var(--blue-dark) !important;
 }
 
+
+/* =================================
+   BUTTONS
+================================= */
+
 .stButton button {
     border-radius: 9px !important;
     border: 2px solid var(--blue-dark) !important;
@@ -1543,6 +1151,11 @@ li[role="option"]:hover {
     color: #FFFFFF !important;
     background: var(--chocolate-accent) !important;
 }
+
+
+/* =================================
+   METRICS
+================================= */
 
 [data-testid="stMetric"] {
     background: var(--surface) !important;
@@ -1561,6 +1174,11 @@ li[role="option"]:hover {
     font-size: 1.3rem;
 }
 
+
+/* =================================
+   POSTERS
+================================= */
+
 [data-testid="stImage"] img {
     border-radius: 10px;
     box-shadow: 0 4px 14px rgba(89, 64, 51, 0.25);
@@ -1578,13 +1196,25 @@ li[role="option"]:hover {
     font-size: 1rem;
 }
 
+
+/* =================================
+   DIVIDERS
+================================= */
+
 hr {
     border: 0 !important;
     border-top: 1px solid var(--border) !important;
     opacity: 1;
 }
 
-button, input, textarea,
+
+/* =================================
+   GENERAL CONTROL TYPOGRAPHY
+================================= */
+
+button,
+input,
+textarea,
 [data-baseweb="select"] {
     font-family: 'DM Sans', sans-serif !important;
 }
@@ -1624,25 +1254,35 @@ st.markdown(
 
 movie_posters = [
 
+    # Avatar
     "https://image.tmdb.org/t/p/w500/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg",
 
+    # Dune
     "https://schicksalgemeinschaft.files.wordpress.com/2021/09/dune-part-one-poster.jpg",
 
+    # Interstellar
     "https://cdn.mos.cms.futurecdn.net/xFQ8L37EP3ARaoFg8cQYCD.jpg",
 
+    # Guardians of the Galaxy
     "https://images.squarespace-cdn.com/content/v1/571e7cc14c2f859b347c0167/1692714090768-2F0DBCXVMMJNODY75I07/GG.jpeg?format=1000w",
 
+    # The Batman
     "https://resizing.flixster.com/HUwAlW1QAya1vlIePUDv3kdzhIE%3D/ems.cHJkLWVtcy1hc3NldHMvbW92aWVzLzc1OGFlMDI0LTE1ZTEtNDE4ZS04Y2RmLWNjYzcyOWQyZmMyNi5qcGc%3D",
 
+    # Blade Runner 2049
     "https://assets.st-note.com/img/1651745682102-Z98CwJlmQn.jpg?fit=bounds&height=2000&quality=85&width=2000",
 
+    # The Martian
     "https://velociraptor256.wordpress.com/wp-content/uploads/2015/10/martian-poster.jpg",
 
+    # Arrival
     "https://image.tmdb.org/t/p/w500/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
 
+    # The Grand Budapest Hotel
     "https://filmartgallery.com/cdn/shop/products/The-Grand-Budapest-Hotel-Vintage-Movie-Poster-Original_1024x1024.jpg?v=1771943018",
 
-    "https://www.tbsnews.net/sites/default/files/styles/infograph/public/images/2022/07/23/oppenheimer.jpg"
+    # Oppenheimer
+    "https://www.tbsnews.net/sites/default/files/styles/infograph/public/images/2022/07/23/oppenheimer.jpg",
 
 ]
 
@@ -1672,7 +1312,9 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.subheader("Choose a movie")
+st.subheader(
+    "Choose a movie"
+)
 
 selected_movie = st.selectbox(
     "Start typing a movie title to search",
@@ -1689,18 +1331,19 @@ selected_movie = st.selectbox(
 
 if selected_movie:
 
-    selected_movie_id = int(
-        movies_content.loc[
-            movies_content["title"] == selected_movie,
-            "movieId"
-        ].iloc[0]
-    )
+    selected_movie_id = movies_content.loc[
+        movies_content["title"] == selected_movie,
+        "movieId"
+    ].iloc[0]
 
     selected_movie_info = movies_content[
         movies_content["movieId"] == selected_movie_id
     ].iloc[0]
 
+
+    # ---------------------------------------------
     # Selected movie
+    # ---------------------------------------------
 
     st.divider()
 
@@ -1728,13 +1371,22 @@ if selected_movie:
                 selected_movie_info["title"]
             )
 
-            genres = selected_movie_info["genres_clean"]
+            genres = selected_movie_info[
+                "genres_clean"
+            ]
 
-            if pd.isna(genres) or not genres:
+            if (
+                pd.isna(genres)
+                or not genres
+            ):
+
                 genres = "Genre unavailable"
 
             st.caption(
-                str(genres).replace("|", " · ")
+                str(genres).replace(
+                    "|",
+                    " · "
+                )
             )
 
             st.write(
@@ -1742,7 +1394,10 @@ if selected_movie:
                 "by similar users, and personalized recommendations."
             )
 
+
+    # ---------------------------------------------
     # Content-based recommendations
+    # ---------------------------------------------
 
     st.divider()
 
@@ -1753,7 +1408,9 @@ if selected_movie:
         unsafe_allow_html=True
     )
 
-    st.header("🍿 Movies You May Like")
+    st.header(
+        "🍿 Movies You May Like"
+    )
 
     st.caption(
         "Based on movie genres and user-generated tags."
@@ -1770,7 +1427,10 @@ if selected_movie:
         "Similarity"
     )
 
+
+    # ---------------------------------------------
     # Also-rated recommendations
+    # ---------------------------------------------
 
     st.divider()
 
@@ -1779,7 +1439,9 @@ if selected_movie:
         unsafe_allow_html=True
     )
 
-    st.header("👥 People Also Rated")
+    st.header(
+        "👥 People Also Rated"
+    )
 
     st.caption(
         "Movies frequently rated by users who also rated this movie."
@@ -1796,7 +1458,10 @@ if selected_movie:
         "Affinity"
     )
 
+
+    # ---------------------------------------------
     # Personalized recommendations
+    # ---------------------------------------------
 
     st.divider()
 
@@ -1805,7 +1470,9 @@ if selected_movie:
         unsafe_allow_html=True
     )
 
-    st.header("🧠 Recommended For You")
+    st.header(
+        "🧠 Recommended For You"
+    )
 
     st.caption(
         "Personalized recommendations based on learned user preferences."
@@ -1820,7 +1487,7 @@ if selected_movie:
     )
 
     personalized = recommend_for_user(
-        int(selected_user_id),
+        selected_user_id,
         n=3
     )
 
@@ -1830,7 +1497,10 @@ if selected_movie:
         "Recommendation score"
     )
 
+
+    # ---------------------------------------------
     # Hybrid recommendations
+    # ---------------------------------------------
 
     st.divider()
 
@@ -1841,7 +1511,9 @@ if selected_movie:
         unsafe_allow_html=True
     )
 
-    st.header("✨ Hybrid Recommendations")
+    st.header(
+        "✨ Hybrid Recommendations"
+    )
 
     st.caption(
         "Combines content similarity, collaborative filtering, "
@@ -1850,7 +1522,7 @@ if selected_movie:
 
     hybrid_recommendations = recommend_hybrid(
         movie_id=selected_movie_id,
-        user_id=int(selected_user_id),
+        user_id=selected_user_id,
         n=3
     )
 
@@ -1860,9 +1532,12 @@ if selected_movie:
         "Hybrid score"
     )
 
+
 else:
 
+    # ---------------------------------------------
     # Welcome section
+    # ---------------------------------------------
 
     st.divider()
 
@@ -1873,7 +1548,9 @@ else:
             unsafe_allow_html=True
         )
 
-        st.header("Welcome to ReelMind 👋")
+        st.header(
+            "Welcome to ReelMind 👋"
+        )
 
         st.markdown(
             '<div class="welcome-text">'
@@ -1883,6 +1560,7 @@ else:
             unsafe_allow_html=True
         )
 
+
     st.divider()
 
     st.markdown(
@@ -1890,7 +1568,9 @@ else:
         unsafe_allow_html=True
     )
 
-    st.header("How ReelMind works")
+    st.header(
+        "How ReelMind works"
+    )
 
     col1, col2, col3, col4 = st.columns(
         4,
@@ -1901,7 +1581,9 @@ else:
 
         with st.container(border=True):
 
-            st.subheader("🎯 Similar Movies")
+            st.subheader(
+                "🎯 Similar Movies"
+            )
 
             st.write(
                 "Find movies with similar genres and tags "
@@ -1912,7 +1594,9 @@ else:
 
         with st.container(border=True):
 
-            st.subheader("👥 People Also Rated")
+            st.subheader(
+                "👥 People Also Rated"
+            )
 
             st.write(
                 "Discover movies that are commonly rated "
@@ -1923,7 +1607,9 @@ else:
 
         with st.container(border=True):
 
-            st.subheader("🧠 Personalized")
+            st.subheader(
+                "🧠 Personalized"
+            )
 
             st.write(
                 "Generate recommendations for a specific "
@@ -1934,128 +1620,15 @@ else:
 
         with st.container(border=True):
 
-            st.subheader("✨ Hybrid")
+            st.subheader(
+                "✨ Hybrid"
+            )
 
             st.write(
                 "Combine content-based, collaborative, and "
                 "community-based recommendations using "
                 "a weighted scoring approach."
             )
-
-
-# ---------------------------------------------------------
-# Model Evaluation
-# ---------------------------------------------------------
-
-st.divider()
-
-st.markdown(
-    '<div class="section-kicker">Performance analysis</div>',
-    unsafe_allow_html=True
-)
-
-st.header("📊 Model Evaluation")
-
-st.caption(
-    "Compare Content-Based, Collaborative Filtering, Also Rated, "
-    "and Hybrid recommendation models using ranking metrics."
-)
-
-st.write(
-    "The evaluation uses a temporal holdout: the latest rating "
-    "of each user is reserved for testing. Ratings of 4.0 or higher "
-    "are treated as relevant. A separate SVD model is trained "
-    "using training interactions only."
-)
-
-if st.button(
-    "▶ Run Evaluation",
-    key="run_model_evaluation"
-):
-
-    try:
-
-        with st.spinner(
-            "Loading ratings and evaluating recommendation models. "
-            "This may take several minutes..."
-        ):
-
-            evaluation_ratings = (
-                load_ratings_for_evaluation()
-            )
-
-            evaluation_results, evaluated_user_count = (
-                run_model_evaluation(
-                    evaluation_ratings
-                )
-            )
-
-            st.session_state[
-                "reelmind_evaluation_results"
-            ] = evaluation_results
-
-            st.session_state[
-                "reelmind_evaluated_user_count"
-            ] = evaluated_user_count
-
-    except Exception as error:
-
-        st.error(
-            f"Evaluation could not be completed: {error}"
-        )
-
-
-if "reelmind_evaluation_results" in st.session_state:
-
-    evaluation_results = st.session_state[
-        "reelmind_evaluation_results"
-    ]
-
-    evaluated_user_count = st.session_state[
-        "reelmind_evaluated_user_count"
-    ]
-
-    st.success(
-        f"Evaluation completed for {evaluated_user_count:,} users."
-    )
-
-    st.subheader("Evaluation results")
-
-    st.dataframe(
-        evaluation_results.style.format({
-
-            "Precision@10": "{:.4f}",
-
-            "Recall@10": "{:.4f}",
-
-            "F1@10": "{:.4f}",
-
-            "NDCG@10": "{:.4f}"
-
-        }),
-        use_container_width=True,
-        hide_index=True
-    )
-
-    st.subheader("Metric comparison")
-
-    chart_data = evaluation_results.set_index(
-        "Model"
-    )[
-        [
-            "Precision@10",
-            "Recall@10",
-            "F1@10",
-            "NDCG@10"
-        ]
-    ]
-
-    st.bar_chart(chart_data)
-
-    st.caption(
-        "All metrics are averaged over evaluated users and displayed "
-        "as decimal values in the interval [0, 1]."
-    )
 
 
 # ---------------------------------------------------------
