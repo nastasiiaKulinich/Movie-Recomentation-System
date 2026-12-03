@@ -1631,6 +1631,7 @@ else:
             )
 
 
+
 # ---------------------------------------------------------
 # Model evaluation results
 # ---------------------------------------------------------
@@ -1715,25 +1716,6 @@ st.dataframe(
     use_container_width=True
 )
 
-# Recall comparison
-
-st.subheader("Recall@10 Comparison")
-
-st.bar_chart(
-    evaluation_df[["Recall@10"]],
-    use_container_width=True
-)
-
-# Best algorithm
-
-best_algorithm = evaluation_df["Recall@10"].idxmax()
-best_recall = evaluation_df["Recall@10"].max()
-
-st.success(
-    f"Best result by Recall@10: {best_algorithm} "
-    f"({best_recall:.4f})"
-)
-
 # Evaluation methodology
 
 with st.expander("Evaluation methodology"):
@@ -1754,6 +1736,22 @@ st.caption(
     "Results are based on an offline experiment. "
     "The evaluation metrics are calculated using one "
     "held-out relevant movie per user."
+)
+
+
+# ---------------------------------------------------------
+# Footer
+# ---------------------------------------------------------
+
+st.divider()
+
+st.caption(
+    """
+    <div style="text-align: center; color: #88786F;">
+        ReelMind was made with ♥️ by Kulinich Anastasiia © 2026
+    </div>
+    """,
+    unsafe_allow_html=True
 )
 
 # ---------------------------------------------------------
