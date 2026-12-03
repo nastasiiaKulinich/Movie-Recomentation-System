@@ -1632,6 +1632,131 @@ else:
 
 
 # ---------------------------------------------------------
+# Model evaluation results
+# ---------------------------------------------------------
+
+st.divider()
+
+st.markdown(
+    '<div class="section-kicker">Experimental evaluation</div>',
+    unsafe_allow_html=True
+)
+
+st.header("📊 Model Evaluation")
+
+st.caption(
+    "Comparison of recommendation algorithms based on "
+    "offline evaluation using the MovieLens dataset."
+)
+
+# Experimental results obtained in Google Colab
+
+evaluation_data = {
+    "Algorithm": [
+        "Content-Based",
+        "Collaborative Filtering",
+        "Also Rated",
+        "Hybrid"
+    ],
+    "Precision@10": [
+        0.002960,
+        0.001340,
+        0.007420,
+        0.004280
+    ],
+    "Recall@10": [
+        0.029600,
+        0.013400,
+        0.074200,
+        0.042800
+    ],
+    "F1@10": [
+        0.005382,
+        0.002436,
+        0.013491,
+        0.007782
+    ],
+    "NDCG@10": [
+        0.020009,
+        0.005531,
+        0.042599,
+        0.022018
+    ]
+}
+
+evaluation_df = pd.DataFrame(
+    evaluation_data
+).set_index("Algorithm")
+
+# Experiment configuration
+
+st.subheader("Experiment Configuration")
+
+config_col1, config_col2, config_col3 = st.columns(3)
+
+with config_col1:
+    st.metric("Evaluated users", "5,000")
+
+with config_col2:
+    st.metric("Recommendation size", "Top-10")
+
+with config_col3:
+    st.metric("Relevance threshold", "Rating ≥ 4.0")
+
+# Evaluation metrics table
+
+st.subheader("Evaluation Metrics")
+
+st.dataframe(
+    evaluation_df.style.format("{:.6f}").highlight_max(
+        axis=0,
+        props="background-color: #C5DFEF; color: #493B34;"
+    ),
+    use_container_width=True
+)
+
+# Recall comparison
+
+st.subheader("Recall@10 Comparison")
+
+st.bar_chart(
+    evaluation_df[["Recall@10"]],
+    use_container_width=True
+)
+
+# Best algorithm
+
+best_algorithm = evaluation_df["Recall@10"].idxmax()
+best_recall = evaluation_df["Recall@10"].max()
+
+st.success(
+    f"Best result by Recall@10: {best_algorithm} "
+    f"({best_recall:.4f})"
+)
+
+# Evaluation methodology
+
+with st.expander("Evaluation methodology"):
+
+    st.markdown(
+        """
+        - **Dataset:** MovieLens 32M.
+        - **Evaluation sample:** 5,000 users.
+        - **Data splitting:** Time-based Leave-One-Out.
+        - **Relevance threshold:** Rating ≥ 4.0.
+        - **Recommendation size:** K = 10.
+        - **Evaluation metrics:** Precision@10, Recall@10,
+          F1@10 and NDCG@10.
+        """
+    )
+
+st.caption(
+    "Results are based on an offline experiment. "
+    "The evaluation metrics are calculated using one "
+    "held-out relevant movie per user."
+)
+
+# ---------------------------------------------------------
 # Footer
 # ---------------------------------------------------------
 
