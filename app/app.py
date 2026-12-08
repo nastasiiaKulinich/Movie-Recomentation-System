@@ -92,24 +92,751 @@ def load_models():
     assert np.array_equal(np.diff(ptr), activity)
     assert len(anchors) == len(users) and len(counts) == len(ids)
     logger.info("Model dimensions verified; loading parameters and mappings")
-        return (
-        movies,
-        ids,
-        users,
-        tfidf,
-        behavior,
-        uf,
-        mf,
-        seen,
-        ptr,
-        counts.astype(np.float64),
-        activity,
-        anchors,
-        joblib.load(p / "user_to_index.joblib"),
-        json.loads(
-            (p / "adaptive_parameters.json").read_text()
-        ),
-        pd.read_csv(
-            p / "reelmind_adaptive_evaluation_results.csv"
-        )
+    return (movies, ids, users, tfidf, behavior, uf, mf, seen, ptr,
+            counts.astype(np.float64), activity, anchors,
+            joblib.load(p / "user_to_index.joblib"),
+            json.loads((p / "adaptive_parameters.json").read_text()),
+            pd.read_csv(p / "reelmind_adaptive_evaluation_results.csv"))
+
+try:
+    (movies_content, movie_ids, user_ids, tfidf_matrix, movie_user_matrix,
+     user_factors, movie_factors, seen_indices, seen_ptr, movie_counts,
+     activity_counts, anchors, user_to_index, parameters, evaluation_df) = load_models()
+except Exception as exc:
+    logger.exception("Model initialization failed")
+    startup.empty()
+    st.error(f"Unable to load ReelMind: {exc}")
+    st.exception(exc)
+    st.stop()
+
+logger.info("Models loaded successfully")
+startup.success("Models loaded. Preparing interface...")
+
+LIMIT = int(parameters["candidate_limit"])
+K = int(parameters["k"])
+
+def weights_array(value):
+    if isinstance(value, dict):
+        value = [value[k] for k in ALGORITHMS]
+    w = np.asarray(value, dtype=np.float32)
+    if w.shape != (3,) or np.any(w < 0) or not np.isclose(w.sum(), 1):
+        raise ValueError("Invalid hybrid weights")
+    return w
+
+def activity_group(n):
+    return "G1" if n <= 75 else "G2" if n <= 126 else "G3" if n <= 251 else "G4"
+
+def select_top(scores, excluded, positive=False, limit=LIMIT):
+    scores = np.asarray(scores, dtype=np.float32).ravel().copy()
+    scores[excluded] = -np.inf
+    valid = np.isfinite(scores)
+    if positive:
+        valid &= scores > 0
+    idx = np.flatnonzero(valid)
+    idx = idx[np.lexsort((idx, -scores[idx]))[:limit]]
+    return idx, scores[idx]
+
+def content(anchor, excluded):
+    if anchor < 0:
+        return np.empty(0, dtype=np.int32), np.empty(0, dtype=np.float32)
+    return select_top((tfidf_matrix @ tfidf_matrix[anchor].T).toarray().ravel(), excluded, True)
+
+def also_rated(anchor, excluded):
+    if anchor < 0:
+        return np.empty(0, dtype=np.int32), np.empty(0, dtype=np.float32), np.empty(0, dtype=np.int32)
+    v = np.zeros(len(user_ids), dtype=np.float32)
+    v[movie_user_matrix.indices[movie_user_matrix.indptr[anchor]:movie_user_matrix.indptr[anchor+1]]] = 1
+    shared = (movie_user_matrix @ v).astype(np.float64)
+    denom = np.sqrt(movie_counts * movie_counts[anchor])
+    scores = np.divide(shared, denom, out=np.zeros_like(shared), where=denom > 0)
+    idx, scores = select_top(scores, excluded, True)
+    return idx, scores, shared[idx].astype(np.int32)
+
+def collaborative(u, excluded):
+    return select_top(movie_factors @ user_factors[u], excluded)
+
+def frame(indices, scores, column):
+    df = movies_content.iloc[indices].copy()
+    df[column] = scores
+    return df
+
+def hybrid(candidates, weights, beta):
+    cb, cf, ar = candidates
+    union = np.unique(np.concatenate([cb[0], cf[0], ar[0]]))
+    ranks = np.zeros((len(union), 3), dtype=np.float32)
+    shared = np.zeros(len(union), dtype=np.int32)
+    for j, candidate in enumerate(candidates):
+        pos = np.searchsorted(union, candidate[0])
+        ranks[pos, j] = (LIMIT - np.arange(len(pos))) / LIMIT
+        if j == 2:
+            shared[pos] = candidate[2]
+    q = shared / (shared + beta) if beta > 0 else np.ones(len(union))
+    scores = ranks[:,0]*weights[0] + ranks[:,1]*weights[1] + ranks[:,2]*weights[2]*q
+    order = np.argsort(-scores, kind="stable")
+    order = order[scores[order] > 0][:K]
+    df = frame(union[order], scores[order], "hybrid_score")
+    df["shared_users"] = shared[order]
+    df["reliability"] = q[order]
+    return df
+
+OMDB_API_KEY = os.getenv("OMDB_API_KEY", "")
+
+
+@st.cache_data(
+    show_spinner=False,
+    ttl=60 * 60 * 24 * 7
+)
+def get_poster_url(title):
+
+    if not OMDB_API_KEY:
+        return None
+
+    # MovieLens title format:
+    # "Matrix, The (1999)"
+
+    year_match = re.search(
+        r"\((\d{4})\)\s*$",
+        title
     )
+
+    year = (
+        year_match.group(1)
+        if year_match
+        else None
+    )
+
+    clean_title = re.sub(
+        r"\s*\(\d{4}\)\s*$",
+        "",
+        title
+    )
+
+    clean_title = re.sub(
+        r"\s*\(.*?\)",
+        "",
+        clean_title
+    )
+
+    article_match = re.match(
+        r"^(.*), (The|A|An)$",
+        clean_title
+    )
+
+    if article_match:
+
+        clean_title = (
+            f"{article_match.group(2)} "
+            f"{article_match.group(1)}"
+        )
+
+    params = {
+
+        "apikey": OMDB_API_KEY,
+
+        "t": clean_title
+
+    }
+
+    if year:
+        params["y"] = year
+
+    try:
+
+        response = requests.get(
+            "https://www.omdbapi.com/",
+            params=params,
+            timeout=5
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        poster = data.get("Poster")
+
+        if poster and poster != "N/A":
+            return poster
+
+    except Exception:
+        pass
+
+    return None
+
+
+def show_poster(title):
+
+    poster_url = get_poster_url(
+        title
+    )
+
+    if poster_url:
+
+        st.image(
+            poster_url,
+            use_container_width=True
+        )
+
+    else:
+
+        st.markdown(
+            """
+            <div class="poster-placeholder">
+                🎬<br>Poster unavailable
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+
+# ---------------------------------------------------------
+# Display recommendation cards
+# ---------------------------------------------------------
+
+def display_movie_cards(
+    recommendations,
+    score_column,
+    score_label
+):
+
+    if recommendations.empty:
+
+        st.info(
+            "No recommendations available."
+        )
+
+        return
+
+    recommendations = (
+        recommendations.head(3)
+    )
+
+    columns = st.columns(
+        3,
+        gap="medium"
+    )
+
+    for index, (_, row) in enumerate(
+        recommendations.iterrows()
+    ):
+
+        with columns[index]:
+
+            with st.container(border=True):
+
+                title = str(
+                    row["title"]
+                )
+
+                show_poster(title)
+
+                st.markdown(
+                    f'<div class="movie-title">{html.escape(title)}</div>',
+                    unsafe_allow_html=True
+                )
+
+                genres = row["genres_clean"]
+
+                if (
+                    pd.isna(genres)
+                    or not genres
+                ):
+
+                    genres = "Genre unavailable"
+
+                st.caption(
+                    str(genres).replace(
+                        "|",
+                        " · "
+                    )
+                )
+
+                score = row[score_column]
+
+                st.metric(
+                    score_label,
+                    f"{score:.3f}"
+                )
+
+
+
+st.markdown(
+    """
+    <style>
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
+
+
+/* =================================
+   COLOR PALETTE — COCOA SKY
+================================= */
+
+:root {
+    --bg: #F2EAE1;
+    --surface: #DEEAFF;
+    --card: #D5E8F3;
+    --card-hover: #C5DFEF;
+    --chocolate: #594033;
+    --chocolate-accent: #765441;
+    --blue: #A8CDE3;
+    --blue-dark: #79AFCF;
+    --text: #493B34;
+    --muted: #88786F;
+    --border: #335082;
+}
+
+
+/* =================================
+   MAIN BACKGROUND
+================================= */
+
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
+    background: var(--bg) !important;
+    color: var(--text) !important;
+}
+
+[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+.block-container {
+    max-width: 1250px;
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+}
+
+
+/* =================================
+   TYPOGRAPHY
+================================= */
+
+html,
+body,
+[class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
+
+h1, h2, h3, h4,
+.hero-title,
+.movie-title {
+    font-family: 'Playfair Display', serif !important;
+    color: var(--chocolate) !important;
+}
+
+p, label,
+[data-testid="stMarkdownContainer"] {
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+}
+
+
+/* =================================
+   HERO SECTION
+================================= */
+
+.hero-title {
+    color: var(--chocolate) !important;
+    font-size: 3.2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    margin-bottom: .4rem;
+}
+
+.hero-subtitle {
+    color: var(--chocolate-accent);
+    font-size: 1.05rem;
+    margin-bottom: 1.5rem;
+    font-family: 'DM Sans', sans-serif;
+}
+
+.welcome-text {
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.7;
+}
+
+.section-kicker {
+    color: var(--chocolate-accent);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    margin-bottom: .2rem;
+}
+
+.accent-line {
+    height: 3px;
+    width: 64px;
+    border-radius: 999px;
+    background: var(--blue-dark);
+    margin: .5rem 0 1.6rem 0;
+}
+
+
+/* =================================
+   CINEMA FILM STRIP
+================================= */
+
+.film-strip {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    margin: 1.5rem 0 2rem 0;
+    padding: 12px 0;
+    background: #594033;
+    border-radius: 10px;
+    border-top: 5px solid #765441;
+    border-bottom: 5px solid #765441;
+}
+
+.film-strip-track {
+    display: flex;
+    width: max-content;
+    animation: film-scroll 45s linear infinite;
+}
+
+.film-strip-track img {
+    width: 115px;
+    height: 155px;
+    object-fit: cover;
+    border-radius: 5px;
+    margin: 0 7px;
+    flex-shrink: 0;
+}
+
+@keyframes film-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+
+/* =================================
+   MOVIE TITLES AND CAPTIONS
+================================= */
+
+.movie-title {
+    color: var(--chocolate-accent) !important;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.4;
+    min-height: 2.75rem;
+    margin: .15rem 0 .55rem 0;
+}
+
+[data-testid="stCaptionContainer"] {
+    color: var(--muted) !important;
+    font-family: 'DM Sans', sans-serif;
+}
+
+
+/* =================================
+   SELECTBOX AND DROPDOWN
+================================= */
+
+div[data-baseweb="select"] > div {
+    background: var(--surface) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text) !important;
+    border-radius: 9px !important;
+    font-family: 'DM Sans', sans-serif;
+}
+
+div[data-baseweb="select"] > div:hover {
+    border-color: var(--blue-dark) !important;
+}
+
+div[data-baseweb="popover"],
+ul[data-baseweb="menu"] {
+    background: var(--surface) !important;
+}
+
+li[role="option"] {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+}
+
+li[role="option"]:hover {
+    background: var(--card) !important;
+}
+
+
+/* =================================
+   INPUT FIELDS
+================================= */
+
+[data-testid="stNumberInput"] input,
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 9px !important;
+    font-family: 'DM Sans', sans-serif !important;
+}
+
+[data-testid="stNumberInput"] input:focus,
+[data-testid="stTextInput"] input:focus,
+[data-testid="stTextArea"] textarea:focus {
+    border-color: var(--blue-dark) !important;
+    box-shadow: 0 0 0 1px var(--blue-dark) !important;
+}
+
+
+/* =================================
+   BUTTONS
+================================= */
+
+.stButton button {
+    border-radius: 9px !important;
+    border: 2px solid var(--blue-dark) !important;
+    color: var(--chocolate) !important;
+    background: var(--blue) !important;
+    font-family: 'DM Sans', sans-serif !important;
+    font-weight: 600 !important;
+    transition: all .2s ease;
+}
+
+.stButton button:hover {
+    border-color: var(--chocolate-accent) !important;
+    color: #FFFFFF !important;
+    background: var(--chocolate-accent) !important;
+}
+
+
+/* =================================
+   METRICS
+================================= */
+
+[data-testid="stMetric"] {
+    background: var(--surface) !important;
+    border: 2px solid var(--border) !important;
+    border-radius: 12px !important;
+    padding: .85rem !important;
+}
+
+[data-testid="stMetricLabel"] {
+    color: var(--muted) !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--chocolate-accent) !important;
+    font-family: 'Playfair Display', serif !important;
+    font-size: 1.3rem;
+}
+
+
+/* =================================
+   POSTERS
+================================= */
+
+[data-testid="stImage"] img {
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(89, 64, 51, 0.25);
+    margin-bottom: .6rem;
+}
+
+.poster-placeholder {
+    background: var(--card);
+    border: 2px dashed var(--blue-dark);
+    border-radius: 10px;
+    color: var(--muted);
+    text-align: center;
+    padding: 4rem 1rem;
+    margin-bottom: .6rem;
+    font-size: 1rem;
+}
+
+
+/* =================================
+   DIVIDERS
+================================= */
+
+hr {
+    border: 0 !important;
+    border-top: 1px solid var(--border) !important;
+    opacity: 1;
+}
+
+
+/* =================================
+   GENERAL CONTROL TYPOGRAPHY
+================================= */
+
+button,
+input,
+textarea,
+[data-baseweb="select"] {
+    font-family: 'DM Sans', sans-serif !important;
+}
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# ---------------------------------------------------------
+# Application header
+# ---------------------------------------------------------
+
+st.markdown(
+    '<div class="hero-title">🎬 ReelMind</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="hero-subtitle">'
+    'Discover movies through content similarity, community behavior, '
+    'and personalized recommendations.'
+    '</div>',
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    '<div class="accent-line"></div>',
+    unsafe_allow_html=True
+)
+
+
+# ---------------------------------------------------------
+# Decorative movie poster strip
+# ---------------------------------------------------------
+
+movie_posters = [
+
+    # Avatar
+    "https://image.tmdb.org/t/p/w500/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg",
+
+    # Dune
+    "https://schicksalgemeinschaft.files.wordpress.com/2021/09/dune-part-one-poster.jpg",
+
+    # Interstellar
+    "https://cdn.mos.cms.futurecdn.net/xFQ8L37EP3ARaoFg8cQYCD.jpg",
+
+    # Guardians of the Galaxy
+    "https://images.squarespace-cdn.com/content/v1/571e7cc14c2f859b347c0167/1692714090768-2F0DBCXVMMJNODY75I07/GG.jpeg?format=1000w",
+
+    # The Batman
+    "https://resizing.flixster.com/HUwAlW1QAya1vlIePUDv3kdzhIE%3D/ems.cHJkLWVtcy1hc3NldHMvbW92aWVzLzc1OGFlMDI0LTE1ZTEtNDE4ZS04Y2RmLWNjYzcyOWQyZmMyNi5qcGc%3D",
+
+    # Blade Runner 2049
+    "https://assets.st-note.com/img/1651745682102-Z98CwJlmQn.jpg?fit=bounds&height=2000&quality=85&width=2000",
+
+    # The Martian
+    "https://velociraptor256.wordpress.com/wp-content/uploads/2015/10/martian-poster.jpg",
+
+    # Arrival
+    "https://image.tmdb.org/t/p/w500/x2FJsf1ElAgr63Y3PNPtJrcmpoe.jpg",
+
+    # The Grand Budapest Hotel
+    "https://filmartgallery.com/cdn/shop/products/The-Grand-Budapest-Hotel-Vintage-Movie-Poster-Original_1024x1024.jpg?v=1771943018",
+
+    # Oppenheimer
+    "https://www.tbsnews.net/sites/default/files/styles/infograph/public/images/2022/07/23/oppenheimer.jpg",
+
+]
+
+posters_html = "".join(
+    f'<img src="{poster}" alt="Movie poster">'
+    for poster in movie_posters * 2
+)
+
+st.markdown(
+    f"""
+    <div class="film-strip">
+        <div class="film-strip-track">
+            {posters_html}
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+
+# Movie discovery and personalized recommendations
+st.subheader("Choose a movie")
+logger.info("Preparing movie selector")
+movie_labels = [f"{title} · ID {mid}" for title, mid in zip(movies_content["title"], movie_ids)]
+options = sorted(range(len(movie_ids)), key=lambda i: movie_labels[i].casefold())
+selected = st.selectbox("Search or select a movie", options, index=None,
+    format_func=lambda i: movie_labels[i])
+if selected is not None:
+    st.divider()
+    with st.container(border=True):
+        a,b = st.columns([1,3])
+        with a: show_poster(str(movies_content.iloc[selected]["title"]))
+        with b:
+            st.header(str(movies_content.iloc[selected]["title"]))
+            st.caption(str(movies_content.iloc[selected]["genres_clean"]).replace("|", " · "))
+    excluded = np.array([selected], dtype=np.int32)
+    st.header("🍿 Movies You May Like")
+    st.caption("Content similarity to the selected movie.")
+    idx, scores = content(selected, excluded)
+    display_movie_cards(frame(idx,scores,"similarity"), "similarity", "Similarity")
+    st.header("👥 People Also Rated")
+    idx,scores,shared = also_rated(selected, excluded)
+    display_movie_cards(frame(idx,scores,"affinity"), "affinity", "Affinity")
+else:
+    st.info("Choose a movie to explore similar titles, or select a MovieLens user below.")
+
+st.divider()
+st.header("🧠 Recommended For You")
+uid = st.number_input("MovieLens User ID", min_value=int(user_ids.min()), max_value=int(user_ids.max()), value=int(user_ids[0]), step=1)
+u = user_to_index.get(int(uid))
+if u is None:
+    st.warning("This user is not available in the trained dataset.")
+else:
+    n = int(activity_counts[u]); group = activity_group(n); anchor = int(anchors[u])
+    seen = seen_indices[seen_ptr[u]:seen_ptr[u+1]]
+    cb, cf, ar = content(anchor, seen), collaborative(u, seen), also_rated(anchor, seen)
+    display_movie_cards(frame(*cf, "recommendation_score"), "recommendation_score", "Model score")
+    st.divider()
+    st.header("✨ Original Hybrid Recommendations")
+    original = weights_array(parameters["original_weights"])
+    display_movie_cards(hybrid((cb,cf,ar), original, 0), "hybrid_score", "Hybrid score")
+    st.divider()
+    st.header("🎯 Two-Level Adaptive Hybrid")
+    st.caption("Personalized using the training-history anchor, activity-dependent weights and behavioral reliability.")
+    w = weights_array(parameters["activity_weights"][group])
+    beta = float(parameters["two_level_adaptive_beta"])
+    cols = st.columns(3)
+    cols[0].metric("Activity group", group)
+    cols[1].metric("Training interactions", f"{n:,}")
+    cols[2].metric("Reliability parameter β", f"{beta:g}")
+    st.write("History anchor:", str(movies_content.iloc[anchor]["title"]) if anchor >= 0 else "Unavailable")
+    st.caption("The manually selected movie does not change this personalized anchor.")
+    st.dataframe(pd.DataFrame({"Algorithm":["Content-Based","Collaborative Filtering","Also Rated"],"Weight":w}), hide_index=True)
+    result = hybrid((cb,cf,ar),w,beta)
+    display_movie_cards(result,"hybrid_score","Adaptive score")
+    with st.expander("Behavioral reliability details"):
+        st.dataframe(result[["title","shared_users","reliability","hybrid_score"]], hide_index=True)
+
+st.divider()
+st.header("📊 Model Evaluation")
+st.caption("Offline test results from Google Colab. No evaluation is computed on Render.")
+a,b,c = st.columns(3)
+a.metric("Test sample", "5,000")
+b.metric("Relevant test targets", "2,886")
+c.metric("Recommendation size", "Top-10")
+st.dataframe(evaluation_df.set_index("Algorithm").style.format("{:.6f}").highlight_max(axis=0, props="background-color: #C5DFEF; color: #493B34;"), use_container_width=True)
+with st.expander("Evaluation methodology"):
+    st.markdown("""- Dataset: MovieLens 32M.
+- Temporal Leave-Two-Out; separate validation and test samples.
+- Relevance threshold: rating ≥ 4.0.
+- Metrics averaged over 2,886 users with relevant test targets.
+- Candidate limit: 200 per base algorithm; K = 10.
+- Adaptive parameters fixed before test evaluation.
+- Two-Level Adaptive Hybrid achieved the highest observed NDCG@10; superiority over the other hybrid methods was not statistically established.""")
+st.divider()
+st.caption("ReelMind was made with ♥️ by Kulinich Anastasiia © 2026")
+
+startup.empty()
+logger.info("ReelMind interface rendered successfully")
