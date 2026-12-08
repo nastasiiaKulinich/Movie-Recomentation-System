@@ -92,5 +92,24 @@ def load_models():
     assert np.array_equal(np.diff(ptr), activity)
     assert len(anchors) == len(users) and len(counts) == len(ids)
     logger.info("Model dimensions verified; loading parameters and mappings")
-    return (movies, ids, users, tfidf, behavior, uf, mf, seen, ptr,
-            counts.astype(np.float64), activity, anchors,
+        return (
+        movies,
+        ids,
+        users,
+        tfidf,
+        behavior,
+        uf,
+        mf,
+        seen,
+        ptr,
+        counts.astype(np.float64),
+        activity,
+        anchors,
+        joblib.load(p / "user_to_index.joblib"),
+        json.loads(
+            (p / "adaptive_parameters.json").read_text()
+        ),
+        pd.read_csv(
+            p / "reelmind_adaptive_evaluation_results.csv"
+        )
+    )
