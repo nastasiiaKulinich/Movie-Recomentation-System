@@ -1,4 +1,5 @@
 import os
+import logging
 import re
 import html
 import json
@@ -16,6 +17,11 @@ import gdown
 from scipy.sparse import load_npz
 
 st.set_page_config(page_title="ReelMind", page_icon="🎬", layout="wide")
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("reelmind")
+startup = st.empty()
+startup.info("ReelMind is starting. Loading recommendation models...")
+logger.info("ReelMind script started")
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 MODELS_PATH = PROJECT_DIR / "adaptive_models_v1"
 DRIVE_ID = "14UORwcY8A46KFNRKQzp6BqK314_Wgyu2"
@@ -30,6 +36,7 @@ def sha256(path):
     return h.hexdigest()
 
 def verify(path):
+    logger.info("Verifying artifacts in %s", path)
     manifest = json.loads((path / "deployment_manifest.json").read_text())
     if manifest["model_version"] != "adaptive_v1":
         raise ValueError("Unexpected model version")
@@ -37,11 +44,13 @@ def verify(path):
         raise ValueError("Unexpected artifact list")
     for x in manifest["files"]:
         p = path / x["filename"]
+        logger.info("Verifying %s", p.name)
         if p.stat().st_size != x["size_bytes"] or sha256(p) != x["sha256"]:
             raise ValueError(f"Invalid artifact: {p.name}")
 
 @st.cache_resource(show_spinner="Loading ReelMind models...")
 def load_models():
+    logger.info("Initializing models")
     try:
         verify(MODELS_PATH)
     except (OSError, ValueError, KeyError):
@@ -50,10 +59,12 @@ def load_models():
             archive = tmp / "models.zip"
             if not gdown.download(id=DRIVE_ID, output=str(archive), quiet=False):
                 raise RuntimeError("Model download failed. Check Google Drive access.")
+            logger.info("Download complete; checking ZIP")
             with zipfile.ZipFile(archive) as z:
                 expected = {"models/" + n for n in REQUIRED | {"deployment_manifest.json"}}
                 if set(z.namelist()) != expected or z.testzip() is not None:
                     raise ValueError("Invalid model archive")
+                logger.info("Extracting ZIP")
                 z.extractall(tmp)
             verify(tmp / "models")
             if MODELS_PATH.exists():
@@ -62,10 +73,12 @@ def load_models():
     p = MODELS_PATH
     def arr(name):
         return np.load(p / name, mmap_mode="r", allow_pickle=False)
+    logger.info("Loading metadata and model arrays")
     movies = pd.read_csv(p / "movies_content.csv")
     ids = arr("movie_ids.npy")
     users = arr("user_ids.npy")
     tfidf = load_npz(p / "tfidf_matrix.npz").tocsr()
+    logger.info("Loading behavioral matrix")
     behavior = load_npz(p / "movie_user_matrix.npz").tocsr()
     uf, mf = arr("user_factors.npy"), arr("movie_factors.npy")
     seen, ptr = arr("seen_movie_indices.npy"), arr("seen_movie_indptr.npy")
@@ -78,19 +91,6 @@ def load_models():
     assert len(ptr) == len(users)+1 and ptr[-1] == len(seen)
     assert np.array_equal(np.diff(ptr), activity)
     assert len(anchors) == len(users) and len(counts) == len(ids)
+    logger.info("Model dimensions verified; loading parameters and mappings")
     return (movies, ids, users, tfidf, behavior, uf, mf, seen, ptr,
             counts.astype(np.float64), activity, anchors,
-            joblib.load(p / "user_to_index.joblib"),
-            json.loads((p / "adaptive_parameters.json").read_text()),
-            pd.read_csv(p / "reelmind_adaptive_evaluation_results.csv"))
-
-try:
-    (movies_content, movie_ids, user_ids, tfidf_matrix, movie_user_matrix,
-     user_factors, movie_factors, seen_indices, seen_ptr, movie_counts,
-     activity_counts, anchors, user_to_index, parameters, evaluation_df) = load_models()
-except Exception as exc:
-    st.error(f"Unable to load ReelMind: {exc}")
-    st.stop()
-
-LIMIT = int(parameters["candidate_limit"])
-K = int(parameters["k"])
