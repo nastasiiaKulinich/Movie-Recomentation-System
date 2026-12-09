@@ -247,7 +247,7 @@ def fetch_poster(title):
 
     main_title = normalize_movie_title(main_title)
 
-   titles = [main_title]
+    titles = [main_title]
 
     # Alternative title without sequel number before colon
     simplified_title = re.sub(
