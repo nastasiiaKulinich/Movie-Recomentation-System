@@ -249,15 +249,15 @@ def fetch_poster(title):
 
    titles = [main_title]
 
-# Alternative title without sequel number before colon
-simplified_title = re.sub(
-    r"\s+\d+\s*:",
-    ":",
-    main_title
-).strip()
+    # Alternative title without sequel number before colon
+    simplified_title = re.sub(
+        r"\s+\d+\s*:",
+        ":",
+        main_title
+    ).strip()
 
-if simplified_title not in titles:
-    titles.append(simplified_title)
+    if simplified_title not in titles:
+        titles.append(simplified_title)
 
     # Prepare search attempts
     search_attempts = []
