@@ -247,23 +247,17 @@ def fetch_poster(title):
 
     main_title = normalize_movie_title(main_title)
 
-    titles = [main_title]
+   titles = [main_title]
 
-    for alternative in alternative_titles:
+# Alternative title without sequel number before colon
+simplified_title = re.sub(
+    r"\s+\d+\s*:",
+    ":",
+    main_title
+).strip()
 
-        alternative = re.sub(
-            r"^a\.k\.a\.\s*",
-            "",
-            alternative,
-            flags=re.IGNORECASE
-        )
-
-        alternative = normalize_movie_title(
-            alternative
-        )
-
-        if alternative and alternative not in titles:
-            titles.append(alternative)
+if simplified_title not in titles:
+    titles.append(simplified_title)
 
     # Prepare search attempts
     search_attempts = []
