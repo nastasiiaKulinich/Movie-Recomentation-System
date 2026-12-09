@@ -764,7 +764,7 @@ st.markdown(
 # Movie discovery and personalized recommendations
 st.subheader("Choose a movie")
 logger.info("Preparing movie selector")
-movie_labels = [f"{title} · ID {mid}" for title, mid in zip(movies_content["title"], movie_ids)]
+movie_labels = movies_content["title"].astype(str).tolist()
 options = sorted(range(len(movie_ids)), key=lambda i: movie_labels[i].casefold())
 selected = st.selectbox("Search or select a movie", options, index=None,
     format_func=lambda i: movie_labels[i])
@@ -777,10 +777,12 @@ if selected is not None:
             st.header(str(movies_content.iloc[selected]["title"]))
             st.caption(str(movies_content.iloc[selected]["genres_clean"]).replace("|", " · "))
     excluded = np.array([selected], dtype=np.int32)
+    st.divider()
     st.header("🍿 Movies You May Like")
     st.caption("Content similarity to the selected movie.")
     idx, scores = content(selected, excluded)
     display_movie_cards(frame(idx,scores,"similarity"), "similarity", "Similarity")
+    st.divider()
     st.header("👥 People Also Rated")
     idx,scores,shared = also_rated(selected, excluded)
     display_movie_cards(frame(idx,scores,"affinity"), "affinity", "Affinity")
@@ -836,7 +838,11 @@ with st.expander("Evaluation methodology"):
 - Adaptive parameters fixed before test evaluation.
 - Two-Level Adaptive Hybrid achieved the highest observed NDCG@10; superiority over the other hybrid methods was not statistically established.""")
 st.divider()
-st.caption("ReelMind was made with ♥️ by Kulinich Anastasiia © 2026")
+st.markdown(
+    '<div style="text-align: center; color: var(--muted); font-size: 0.875rem;">'
+    'ReelMind was made with ♥️ by Kulinich Anastasiia © 2026</div>',
+    unsafe_allow_html=True,
+)
 
 startup.empty()
 logger.info("ReelMind interface rendered successfully")
