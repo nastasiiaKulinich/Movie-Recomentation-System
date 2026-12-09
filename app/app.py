@@ -901,6 +901,7 @@ if selected is not None:
     display_movie_cards(frame(idx,scores,"similarity"), "similarity", "Similarity")
     st.divider()
     st.header("👥 People Also Rated")
+    st.caption("Movies rated by users who also rated the selected movie, ranked by behavioral affinity.")
     idx,scores,shared = also_rated(selected, excluded)
     display_movie_cards(frame(idx,scores,"affinity"), "affinity", "Affinity")
 else:
@@ -908,6 +909,7 @@ else:
 
 st.divider()
 st.header("🧠 Recommended For You")
+st.caption("Personalized recommendations based on the selected MovieLens user’s training history and latent factors. Previously rated training movies are excluded.")
 uid = st.number_input("MovieLens User ID", min_value=int(user_ids.min()), max_value=int(user_ids.max()), value=int(user_ids[0]), step=1)
 u = user_to_index.get(int(uid))
 if u is None:
@@ -919,7 +921,13 @@ else:
     display_movie_cards(frame(*cf, "recommendation_score"), "recommendation_score", "Model score")
     st.divider()
     st.header("✨ Original Hybrid Recommendations")
+    st.caption("Combines content, collaborative and behavioral rankings using fixed weights and the user’s training-history anchor.")
     original = weights_array(parameters["original_weights"])
+    st.write("History anchor:", str(movies_content.iloc[anchor]["title"]) if anchor >= 0 else "Unavailable")
+    st.caption("Fixed algorithm weights")
+    weight_cols = st.columns(3)
+    for col, label, weight in zip(weight_cols, ("Content-Based", "Collaborative Filtering", "Also Rated"), original):
+        col.metric(label, f"{weight:.0%}")
     display_movie_cards(hybrid((cb,cf,ar), original, 0), "hybrid_score", "Hybrid score")
     st.divider()
     st.header("🎯 Two-Level Adaptive Hybrid")
@@ -932,11 +940,22 @@ else:
     cols[2].metric("Reliability parameter β", f"{beta:g}")
     st.write("History anchor:", str(movies_content.iloc[anchor]["title"]) if anchor >= 0 else "Unavailable")
     st.caption("The manually selected movie does not change this personalized anchor.")
-    st.dataframe(pd.DataFrame({"Algorithm":["Content-Based","Collaborative Filtering","Also Rated"],"Weight":w}), hide_index=True)
+    st.caption(f"Adaptive algorithm weights for {group}")
+    weight_cols = st.columns(3)
+    for col, label, weight in zip(weight_cols, ("Content-Based", "Collaborative Filtering", "Also Rated"), w):
+        col.metric(label, f"{weight:.0%}")
     result = hybrid((cb,cf,ar),w,beta)
     display_movie_cards(result,"hybrid_score","Adaptive score")
     with st.expander("Behavioral reliability details"):
-        st.dataframe(result[["title","shared_users","reliability","hybrid_score"]], hide_index=True)
+        st.caption("Shared users rated both the history anchor and the candidate movie. Reliability = n / (n + β). It scales only the Also Rated contribution. A zero count here can also mean the movie was absent from the Also Rated candidate list.")
+        details = result[["title", "shared_users", "reliability", "hybrid_score"]].rename(columns={
+            "title": "Movie", "shared_users": "Shared users",
+            "reliability": "Reliability", "hybrid_score": "Adaptive score"
+        })
+        st.dataframe(details, hide_index=True, column_config={
+            "Reliability": st.column_config.NumberColumn(format="%.4f"),
+            "Adaptive score": st.column_config.NumberColumn(format="%.4f")
+        })
 
 st.divider()
 st.header("📊 Model Evaluation")
