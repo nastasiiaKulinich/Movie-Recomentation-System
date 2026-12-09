@@ -182,18 +182,38 @@ def hybrid(candidates, weights, beta):
 OMDB_API_KEY = os.getenv("OMDB_API_KEY", "")
 
 
+def normalize_movie_title(title):
+
+    match = re.match(
+        r"^(.*), (The|A|An)$",
+        title.strip(),
+        flags=re.IGNORECASE
+    )
+
+    if match:
+        return f"{match.group(2)} {match.group(1)}"
+
+    return title.strip()
+
+
+def normalize_for_comparison(title):
+
+    title = title.casefold()
+
+    return re.sub(r"[\W_]+", "", title)
+
+
 @st.cache_data(
     show_spinner=False,
-    ttl=60 * 60 * 24 * 7
+    ttl=60 * 60 * 24 * 7,
+    max_entries=5000
 )
-def get_poster_url(title):
+def fetch_poster(title):
 
     if not OMDB_API_KEY:
-        return None
+        raise LookupError("OMDb API key is missing")
 
-    # MovieLens title format:
-    # "Matrix, The (1999)"
-
+    # Extract release year
     year_match = re.search(
         r"\((\d{4})\)\s*$",
         title
@@ -205,62 +225,165 @@ def get_poster_url(title):
         else None
     )
 
-    clean_title = re.sub(
+    # Remove release year
+    title_without_year = re.sub(
         r"\s*\(\d{4}\)\s*$",
         "",
         title
+    ).strip()
+
+    # Extract alternative titles
+    alternative_titles = re.findall(
+        r"\(([^()]+)\)",
+        title_without_year
     )
 
-    clean_title = re.sub(
-        r"\s*\(.*?\)",
+    # Extract main title
+    main_title = re.sub(
+        r"\s*\([^()]*\)",
         "",
-        clean_title
-    )
+        title_without_year
+    ).strip()
 
-    article_match = re.match(
-        r"^(.*), (The|A|An)$",
-        clean_title
-    )
+    main_title = normalize_movie_title(main_title)
 
-    if article_match:
+    titles = [main_title]
 
-        clean_title = (
-            f"{article_match.group(2)} "
-            f"{article_match.group(1)}"
+    for alternative in alternative_titles:
+
+        alternative = re.sub(
+            r"^a\.k\.a\.\s*",
+            "",
+            alternative,
+            flags=re.IGNORECASE
         )
 
-    params = {
+        alternative = normalize_movie_title(
+            alternative
+        )
 
-        "apikey": OMDB_API_KEY,
+        if alternative and alternative not in titles:
+            titles.append(alternative)
 
-        "t": clean_title
-
-    }
+    # Prepare search attempts
+    search_attempts = []
 
     if year:
-        params["y"] = year
+        for name in titles:
+            search_attempts.append((name, year))
+
+    for name in titles:
+        search_attempts.append((name, None))
+
+    valid_titles = {
+        normalize_for_comparison(name)
+        for name in titles
+    }
+
+    for search_title, search_year in search_attempts:
+
+        params = {
+            "apikey": OMDB_API_KEY,
+            "t": search_title
+        }
+
+        if search_year:
+            params["y"] = search_year
+
+        try:
+
+            response = requests.get(
+                "https://www.omdbapi.com/",
+                params=params,
+                timeout=10
+            )
+
+            response.raise_for_status()
+
+            data = response.json()
+
+            if data.get("Response") != "True":
+
+                error = data.get("Error", "Unknown error")
+
+                logger.info(
+                    "OMDb: %s — %s",
+                    search_title,
+                    error
+                )
+
+                if any(
+                    word in error.lower()
+                    for word in (
+                        "limit",
+                        "api key",
+                        "unauthorized"
+                    )
+                ):
+                    raise LookupError(error)
+
+                continue
+
+            # Verify movie title
+            found_title = normalize_for_comparison(
+                data.get("Title", "")
+            )
+
+            if found_title not in valid_titles:
+                continue
+
+            # Verify release year
+            found_year = re.search(
+                r"\d{4}",
+                str(data.get("Year", ""))
+            )
+
+            if year and (
+                not found_year
+                or found_year.group() != year
+            ):
+                continue
+
+            poster = data.get("Poster")
+
+            if poster and poster.startswith(
+                ("https://", "http://")
+            ):
+                return poster
+
+        except (
+            requests.RequestException,
+            ValueError
+        ) as exc:
+
+            logger.warning(
+                "Poster request failed for %s: %s",
+                search_title,
+                type(exc).__name__
+            )
+
+    raise LookupError("Poster not found")
+
+
+@st.cache_data(
+    show_spinner=False,
+    ttl=60 * 15,
+    max_entries=5000
+)
+def get_poster_url(title):
 
     try:
+        return fetch_poster(title)
 
-        response = requests.get(
-            "https://www.omdbapi.com/",
-            params=params,
-            timeout=5
+    except LookupError as exc:
+
+        logger.info(
+            "Poster unavailable for %s: %s",
+            title,
+            exc
         )
 
-        response.raise_for_status()
-
-        data = response.json()
-
-        poster = data.get("Poster")
-
-        if poster and poster != "N/A":
-            return poster
-
-    except Exception:
-        pass
-
-    return None
+        return None
 
 
 def show_poster(title):
